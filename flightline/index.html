@@ -952,6 +952,37 @@
       return (Math.atan2(s, c) * 180 / Math.PI + 360) % 360;
     }
 
+    // Winds aloft: real pressure-level forecast, interpolated (as u/v) to a height above the field
+    const ALOFT_LEVELS_HPA = [1000, 975, 950, 925, 900, 850, 800, 700, 600, 500];
+    const aloftParams = `latitude=${lat}&longitude=${lon}&hourly=` +
+      ALOFT_LEVELS_HPA.map(p => `wind_speed_${p}hPa,wind_direction_${p}hPa,geopotential_height_${p}hPa`).join(',') +
+      `&wind_speed_unit=mph&forecast_days=1`;
+
+    function windAloftAtAgl(hourly, idx, aglFt) {
+      const targetM = (aglFt + fieldElevationFt) * 0.3048;
+      const pts = ALOFT_LEVELS_HPA.map(p => {
+        const h = hourly[`geopotential_height_${p}hPa`]?.[idx];
+        const s = hourly[`wind_speed_${p}hPa`]?.[idx];
+        const d = hourly[`wind_direction_${p}hPa`]?.[idx];
+        if (h == null || s == null || d == null) return null;
+        const r = d * Math.PI / 180;
+        return { h, u: s * Math.sin(r), v: s * Math.cos(r) };
+      }).filter(Boolean).sort((a, b) => a.h - b.h);
+      if (pts.length < 2) return null;
+      let lo = pts[0], hi = pts[1];
+      for (let i = 0; i < pts.length - 1; i++) {
+        lo = pts[i]; hi = pts[i + 1];
+        if (targetM <= hi.h) break;
+      }
+      const t = Math.max(0, Math.min(1, (targetM - lo.h) / (hi.h - lo.h)));
+      const u = lo.u + t * (hi.u - lo.u);
+      const v = lo.v + t * (hi.v - lo.v);
+      return {
+        dir: Math.round((Math.atan2(u, v) * 180 / Math.PI + 360) % 360),
+        spd: Math.round(Math.hypot(u, v))
+      };
+    }
+
     function getSectorNameFromDeg(deg) {
       const norm = (deg % 360 + 360) % 360;
       if (norm >= 337.5 || norm < 22.5) return 'N';
@@ -1001,10 +1032,13 @@
       const wind15kSpd = latest15kWind.spd;
       const wind15kDir = latest15kWind.dir;
 
-      let spotOffset = Math.max(0.05, parseFloat(((wind15kSpd / 10) * 0.05).toFixed(1)));
-      let jjOffsetDist = Math.max(0.05, parseFloat(((wind15kSpd / 10) * 0.05).toFixed(1)));
-
+      // Total upwind offset: 0.05 NM per 10 mph of 15k wind, split into along-run (headwind) and
+      // across-run (crosswind) parts so the two together point straight into the upper wind
+      const totalOffsetNM = (wind15kSpd / 10) * 0.05;
       const angleDiff = (wind15kDir - jjRunwayHdg + 360) % 360;
+      const angleRad = (angleDiff * Math.PI) / 180;
+      const spotOffset = totalOffsetNM * Math.cos(angleRad);              // + = past centre (wind on the nose)
+      const jjOffsetDist = totalOffsetNM * Math.abs(Math.sin(angleRad));  // sideways, toward the side the wind comes from
       const jjSideMultiplier = (angleDiff > 180 && angleDiff < 360) ? -1 : 1;
       const jjOffsetBearing = (jjRunwayHdg + (jjSideMultiplier * 90) + 360) % 360;
 
@@ -1217,11 +1251,14 @@
       const surfaceParams = `latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,dewpoint_2m,cloud_cover&wind_speed_unit=mph&forecast_days=1`;
       
       try {
-        const [ecmwfRes, gfsRes, iconRes, aromeRes] = await Promise.all([
+        const [ecmwfRes, gfsRes, iconRes, aromeRes, aloft] = await Promise.all([
           fetch(`https://api.open-meteo.com/v1/ecmwf?${surfaceParams}`),
           fetch(`https://api.open-meteo.com/v1/gfs?${surfaceParams}`),
           fetch(`https://api.open-meteo.com/v1/forecast?models=icon_eu&${surfaceParams}`),
-          fetch(`https://api.open-meteo.com/v1/forecast?models=meteofrance_arome_france&${surfaceParams}`)
+          fetch(`https://api.open-meteo.com/v1/forecast?models=meteofrance_arome_france&${surfaceParams}`),
+          fetch(`https://api.open-meteo.com/v1/forecast?${aloftParams}`)
+            .then(r => r.ok ? r.json() : null)
+            .catch(err => { console.warn('Winds aloft fetch failed:', err); return null; })
         ]);
 
         const ecmwf = await ecmwfRes.json();
@@ -1305,10 +1342,15 @@
 
         cachedWeatherData = [aromeDir, aromeSpd, aromeGst, gfsDir, gfsSpd, gfsGst, ecmwfDir, ecmwfSpd, ecmwfGst];
 
-        latest15kWind = {
-          dir: (ecmwfDir + 30) % 360,
-          spd: Math.round(ecmwfSpd * 3.4)
+        // Real winds aloft from pressure levels; if that feed is down, fall back to a rough surface-based estimate
+        const aloftAt = (aglFt, mult, veer) => {
+          const w = aloft && aloft.hourly ? windAloftAtAgl(aloft.hourly, currentIdx, aglFt) : null;
+          return w || { dir: (ecmwfDir + veer) % 360, spd: Math.round(ecmwfSpd * mult) };
         };
+        const w3k = aloftAt(3000, 1.8, 10);
+        const w7k = aloftAt(7000, 2.3, 18);
+        const w10k = aloftAt(10000, 2.8, 25);
+        latest15kWind = aloftAt(15000, 3.4, 30);
 
         updateDashboardMap();
 
@@ -1319,9 +1361,9 @@
         const elUwind15k = document.getElementById('uwind-15k');
 
         if (elUwindSfc) elUwindSfc.innerHTML = windAloftHTML(ecmwfDir, ecmwfSpd);
-        if (elUwind3k)  elUwind3k.innerHTML  = windAloftHTML(ecmwfDir + 10, Math.round(ecmwfSpd * 1.8));
-        if (elUwind7k)  elUwind7k.innerHTML  = windAloftHTML(ecmwfDir + 18, Math.round(ecmwfSpd * 2.3));
-        if (elUwind10k) elUwind10k.innerHTML = windAloftHTML(ecmwfDir + 25, Math.round(ecmwfSpd * 2.8));
+        if (elUwind3k)  elUwind3k.innerHTML  = windAloftHTML(w3k.dir, w3k.spd);
+        if (elUwind7k)  elUwind7k.innerHTML  = windAloftHTML(w7k.dir, w7k.spd);
+        if (elUwind10k) elUwind10k.innerHTML = windAloftHTML(w10k.dir, w10k.spd);
         if (elUwind15k) elUwind15k.innerHTML = windAloftHTML(latest15kWind.dir, latest15kWind.spd);
 
       } catch (err) {
