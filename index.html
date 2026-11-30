@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,10 @@
     <link rel="canonical" href="https://richietaylor.net/">
 
     <!-- Open Graph for Social Sharing -->
-    <meta property="og:title" content="The Brutal Truth Life Coaching - Yeovil, UK">
-    <meta property="og:description" content="Your No-BS Guide to Real Change. Face your truths with a direct coach—local in Somerset or global online.">
+    <meta property="og:site_name" content="The Brutal Truth Life Coaching">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:title" content="Life Coach in Yeovil | The Brutal Truth Life Coaching">
+    <meta property="og:description" content="Brutally honest life coaching in Yeovil, Somerset and online worldwide. Face your excuses with a direct coach. £90 an hour by phone, video or face to face.">
     <meta property="og:image" content="https://richietaylor.net/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -28,7 +30,30 @@
             "@id": "https://richietaylor.net/#website",
             "url": "https://richietaylor.net/",
             "name": "The Brutal Truth Life Coaching",
-            "inLanguage": "en-GB"
+            "inLanguage": "en-GB",
+            "publisher": {
+                "@id": "https://richietaylor.net/#business"
+            }
+        },
+        {
+            "@type": "WebPage",
+            "@id": "https://richietaylor.net/#webpage",
+            "url": "https://richietaylor.net/",
+            "name": "Life Coach in Yeovil | The Brutal Truth Life Coaching",
+            "description": "Brutally honest life coaching in Yeovil, Somerset and online worldwide. Phone, video or face-to-face sessions at £90 an hour.",
+            "inLanguage": "en-GB",
+            "isPartOf": {
+                "@id": "https://richietaylor.net/#website"
+            },
+            "about": {
+                "@id": "https://richietaylor.net/#business"
+            },
+            "primaryImageOfPage": {
+                "@type": "ImageObject",
+                "url": "https://richietaylor.net/banner.jpg",
+                "width": 960,
+                "height": 1280
+            }
         },
         {
             "@type": "Person",
@@ -36,7 +61,16 @@
             "name": "Richie Taylor",
             "jobTitle": "Life coach",
             "image": "https://richietaylor.net/profile.jpg",
-            "url": "https://richietaylor.net/"
+            "url": "https://richietaylor.net/",
+            "worksFor": {
+                "@id": "https://richietaylor.net/#business"
+            },
+            "knowsAbout": [
+                "Life coaching",
+                "Accountability coaching",
+                "Goal setting",
+                "Overcoming procrastination"
+            ]
         },
         {
             "@type": "ProfessionalService",
@@ -56,11 +90,27 @@
                 "addressRegion": "Somerset",
                 "addressCountry": "GB"
             },
+            "geo": {
+                "@type": "GeoCoordinates",
+                "latitude": 50.9421,
+                "longitude": -2.6336
+            },
             "areaServed": [
-                "Yeovil",
-                "Somerset",
+                {
+                    "@type": "City",
+                    "name": "Yeovil"
+                },
+                {
+                    "@type": "AdministrativeArea",
+                    "name": "Somerset"
+                },
+                {
+                    "@type": "Country",
+                    "name": "United Kingdom"
+                },
                 "Worldwide"
             ],
+            "knowsLanguage": "en-GB",
             "founder": {
                 "@id": "https://richietaylor.net/#richie"
             },
@@ -121,8 +171,9 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="The Brutal Truth Life Coaching - Yeovil, UK">
-    <meta name="twitter:description" content="Stop the excuses. Get brutally honest coaching for real progress—Yeovil-based, worldwide reach.">
+    <meta name="twitter:title" content="Life Coach in Yeovil | The Brutal Truth Life Coaching">
+    <meta name="twitter:description" content="Brutally honest life coaching in Yeovil, Somerset and online worldwide. Stop the excuses and make real progress.">
+    <meta name="twitter:image:alt" content="Stop lying to yourself. The Brutal Truth Life Coaching, Yeovil, UK.">
     <meta name="twitter:image" content="https://richietaylor.net/og-image.jpg">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -196,6 +247,18 @@
             word-spacing: .16em;
             margin: 0 0 2rem;
             text-transform: uppercase;
+        }
+        h1 .kicker {
+            display: block;
+            font-family: var(--display);
+            font-stretch: 85%;
+            font-weight: 700;
+            font-size: clamp(.95rem, 1.6vw, 1.1rem);
+            line-height: 1.3;
+            letter-spacing: .06em;
+            word-spacing: normal;
+            color: var(--pen);
+            margin-bottom: 1.1rem;
         }
         .excuses {
             list-style: none; margin: 0 0 2.25rem; padding: 0;
@@ -363,6 +426,21 @@
         }
         .steps p { margin: 0; }
 
+        /* ---------- FAQ ---------- */
+        .faq { border-top: 1px solid var(--rule); }
+        .faq-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: clamp(1.75rem, 4vw, 3rem) clamp(2rem, 6vw, 5rem);
+            margin-top: 2rem;
+        }
+        .faq h3 {
+            font-family: var(--display); font-stretch: 75%; font-weight: 800;
+            font-size: 1.6rem; line-height: 1.1; margin: 0 0 .5rem;
+            padding-top: .9rem; border-top: 4px solid var(--ink);
+        }
+        .faq p { margin: 0; max-width: 30em; }
+
         /* ---------- Contact ---------- */
         .contact { border-top: 1px solid var(--rule); }
         .contact h2 { max-width: 12em; }
@@ -467,7 +545,7 @@
             .hero-photo img { object-position: 80% 60%; }
             .about .wrap, .sessions .wrap { grid-template-columns: 1fr; }
             .portrait { max-width: 18rem; }
-            .fit-cols, .steps, .contact-grid { grid-template-columns: 1fr; }
+            .fit-cols, .steps, .faq-list, .contact-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 480px) {
             .bar nav a:first-child { display: none; }
@@ -495,7 +573,7 @@
         <div class="hero">
             <div class="wrap">
                 <div class="hero-copy">
-                    <h1>Stop lying to yourself</h1>
+                    <h1><span class="kicker">Brutally honest life coaching in Yeovil, Somerset and online</span> Stop lying to yourself</h1>
                     <ul class="excuses" aria-label="Excuses I will not accept">
                         <li style="--i:0">“I’m too busy.”</li>
                         <li style="--i:1">“It’s not the right time.”</li>
@@ -606,6 +684,30 @@
                         <p>If we’re a fit, we book 60 minutes by phone, video or in person.</p>
                     </li>
                 </ol>
+            </div>
+        </section>
+
+        <section id="faq" class="faq">
+            <div class="wrap">
+                <h2>Questions people ask</h2>
+                <div class="faq-list">
+                    <div>
+                        <h3>How much does life coaching cost?</h3>
+                        <p>£90 for a 60-minute session, whether it’s by phone, video call or face to face in Yeovil. Group sessions and intensives are priced to fit. Ask me.</p>
+                    </div>
+                    <div>
+                        <h3>Do I have to live in Yeovil?</h3>
+                        <p>No. I coach people across Somerset and around the world by phone or video. Face-to-face sessions are for people who can get to Yeovil.</p>
+                    </div>
+                    <div>
+                        <h3>Is life coaching the same as therapy?</h3>
+                        <p>No. Coaching is about what you do next, not treating a mental health condition. If you need therapy, I’ll tell you, and I’m not the right person for it.</p>
+                    </div>
+                    <div>
+                        <h3>What happens in the first chat?</h3>
+                        <p>You tell me what you’re stuck on and I tell you straight whether I can help. It’s no-obligation, and I reply to every enquiry within 24 hours.</p>
+                    </div>
+                </div>
             </div>
         </section>
 
