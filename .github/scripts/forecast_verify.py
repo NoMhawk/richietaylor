@@ -22,6 +22,7 @@ import json
 import math
 import re
 import sys
+import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -63,10 +64,19 @@ DAY_FIELDS = ["issued", "revision", "date", "lead_days", "station", "fc_likeliho
 
 
 # ----------------------------------------------------------------------------- helpers
-def http_json(url):
+def http_json(url, tries=3):
+    """GET JSON, retrying brief outages (free APIs sometimes refuse or time out at busy times)."""
     req = urllib.request.Request(url, headers={"User-Agent": "richbot-forecast-verify"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except Exception as e:
+            if attempt == tries:
+                raise
+            wait = 10 * attempt
+            print(f"http: {e} - retrying in {wait}s ({url.split('?')[0]})")
+            time.sleep(wait)
 
 
 def read_json(path, default):
@@ -258,17 +268,25 @@ def nearest(reports, when):
 
 
 # ----------------------------------------------------------------------------- 3. pair
-def fetch_sunset_hours():
-    """Local sunset hour per date for the last two weeks (the page scores 08:00 to the sunset hour)."""
+def fetch_sunset_hours(data_dir):
+    """Local sunset hour per date (the page scores 08:00 to the sunset hour).
+    Saved to sunset.json so a failed fetch only delays new day rows instead of stopping the run."""
+    path = data_dir / "sunset.json"
+    cached = read_json(path, {})
     url = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}"
            f"&daily=sunset&timezone=Europe/London&past_days=14&forecast_days=1")
-    d = http_json(url)["daily"]
-    return {date: int(s[11:13]) for date, s in zip(d["time"], d["sunset"])}
+    try:
+        d = http_json(url)["daily"]
+        cached.update({date: int(s[11:13]) for date, s in zip(d["time"], d["sunset"])})
+        write_json(path, cached)
+    except Exception as e:
+        print(f"sunset: fetch failed ({e}), using {len(cached)} saved dates", file=sys.stderr)
+    return cached
 
 
 def build_pairs(data_dir, now):
     obs = load_observations(data_dir)
-    sunset = fetch_sunset_hours()
+    sunset = fetch_sunset_hours(data_dir)
     pairs_dir = data_dir / "pairs"
     existing = {}
     for path in pairs_dir.glob("*.csv"):
