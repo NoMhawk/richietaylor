@@ -380,17 +380,33 @@
       pointer-events: none;
     }
 
-    .runin-line-text {
+    .runin-chevron {
+      width: 16px;
+      height: 18px;
+      fill: none;
+      stroke: #e040fb;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 2px #000);
+      pointer-events: none;
+    }
+
+    .runin-tag {
+      box-sizing: border-box;
+      width: 48px;
+      height: 20px;
+      line-height: 17px;
+      text-align: center;
       background: #0b0f19;
       color: #e040fb;
+      border: 1.5px solid #e040fb;
+      border-radius: 9px;
       font-family: monospace;
-      font-size: 9px;
+      font-size: 12px;
       font-weight: 900;
-      padding: 1px 4px;
-      border-radius: 3px;
       white-space: nowrap;
       pointer-events: none;
-      letter-spacing: 0.5px;
       box-shadow: 0 0 4px rgba(0,0,0,0.8);
     }
 
@@ -1079,26 +1095,42 @@
       const jjEndRun = computeDestinationPoint(jjOrigin.lat, jjOrigin.lon, jjRunwayHdg, Math.max(0.45, greenOffsetNM + 0.15));
 
       const jjTargetGroup = windRoseLayerGroup;
-      const jjLabelLat = jjStartRun.lat + 0.10 * (jjEndRun.lat - jjStartRun.lat);
-      const jjLabelLon = jjStartRun.lon + 0.10 * (jjEndRun.lon - jjStartRun.lon);
+      const jjArrowAngle = (jjRunwayHdg - 90 + 360) % 360;   // screen rotation for right-pointing glyphs
 
       L.polyline([[jjStartRun.lat, jjStartRun.lon], [jjEndRun.lat, jjEndRun.lon]], {
-        color: '#e040fb', weight: 3, dashArray: '4,4', opacity: 0.95
+        color: '#e040fb', weight: 3, opacity: 0.9
       }).addTo(jjTargetGroup);
 
-      let jjTextAngle = (jjRunwayHdg - 90 + 360) % 360;
-      if (jjTextAngle > 90 && jjTextAngle < 270) {
-        jjTextAngle = (jjTextAngle + 180) % 360;
+      // Chevrons along the run-in (spaced in screen pixels, so they stay even at any zoom),
+      // kept clear of the red/green dots, the end arrow and the heading tag
+      const pxStart = map.latLngToLayerPoint([jjStartRun.lat, jjStartRun.lon]);
+      const pxEnd = map.latLngToLayerPoint([jjEndRun.lat, jjEndRun.lon]);
+      const pxLen = pxStart.distanceTo(pxEnd);
+      const pxRed = map.latLngToLayerPoint([jjRedDotPt.lat, jjRedDotPt.lon]);
+      const pxGreen = map.latLngToLayerPoint([jjSpotPt.lat, jjSpotPt.lon]);
+      const CHEVRON_GAP_PX = 70, CHEVRON_CLEAR_PX = 24;
+      for (let d = 40; d < pxLen - 35; d += CHEVRON_GAP_PX) {
+        const p = pxStart.add(pxEnd.subtract(pxStart).multiplyBy(d / pxLen));
+        if (p.distanceTo(pxRed) < CHEVRON_CLEAR_PX || p.distanceTo(pxGreen) < CHEVRON_CLEAR_PX) continue;
+        L.marker(map.layerPointToLatLng(p), {
+          interactive: false,
+          icon: L.divIcon({
+            html: `<svg class="runin-chevron" viewBox="0 0 16 18" style="transform: rotate(${jjArrowAngle}deg);"><path d="M4 2 L12 9 L4 16"/></svg>`,
+            className: '', iconSize: [16, 18], iconAnchor: [8, 9]
+          })
+        }).addTo(jjTargetGroup);
       }
 
-      L.marker([jjLabelLat, jjLabelLon], {
+      // Heading tag just behind the start of the run-in, kept upright
+      const tagPx = pxLen > 0 ? pxStart.subtract(pxEnd.subtract(pxStart).multiplyBy(26 / pxLen)) : pxStart;
+      L.marker(map.layerPointToLatLng(tagPx), {
+        interactive: false,
         icon: L.divIcon({
-          html: `<div class="runin-line-text" style="transform: rotate(${jjTextAngle}deg);">Run-In</div>`,
-          className: '', iconSize: [65, 20], iconAnchor: [32, 10]
+          html: `<div class="runin-tag">${String(jjRunwayHdg).padStart(3, '0')}°</div>`,
+          className: '', iconSize: [48, 20], iconAnchor: [24, 10]
         })
       }).addTo(jjTargetGroup);
 
-      let jjArrowAngle = (jjRunwayHdg - 90 + 360) % 360;
       L.marker([jjEndRun.lat, jjEndRun.lon], {
         icon: L.divIcon({
           html: `<div class="jumprun-arrow" style="color: #e040fb; transform: rotate(${jjArrowAngle}deg);">▶</div>`,
