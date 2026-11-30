@@ -363,14 +363,6 @@
       width: 150px;
     }
 
-    .jumprun-arrow {
-      font-size: 24px;
-      font-weight: bold;
-      text-shadow: 0 0 6px #000;
-      line-height: 1;
-      pointer-events: none;
-    }
-
     .circuit-arrow {
       color: #ff9800;
       font-size: 24px;
@@ -387,6 +379,17 @@
       stroke: #e040fb;
       stroke-width: 3;
       stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 2px #000);
+      pointer-events: none;
+    }
+
+    .runin-plane {
+      width: 34px;
+      height: 34px;
+      fill: #e040fb;
+      stroke: #0b0f19;
+      stroke-width: 1;
       stroke-linejoin: round;
       filter: drop-shadow(0 0 2px #000);
       pointer-events: none;
@@ -1109,7 +1112,7 @@
       const pxRed = map.latLngToLayerPoint([jjRedDotPt.lat, jjRedDotPt.lon]);
       const pxGreen = map.latLngToLayerPoint([jjSpotPt.lat, jjSpotPt.lon]);
       const CHEVRON_GAP_PX = 70, CHEVRON_CLEAR_PX = 24;
-      for (let d = 40; d < pxLen - 35; d += CHEVRON_GAP_PX) {
+      for (let d = 40; d < pxLen - 45; d += CHEVRON_GAP_PX) {
         const p = pxStart.add(pxEnd.subtract(pxStart).multiplyBy(d / pxLen));
         if (p.distanceTo(pxRed) < CHEVRON_CLEAR_PX || p.distanceTo(pxGreen) < CHEVRON_CLEAR_PX) continue;
         L.marker(map.layerPointToLatLng(p), {
@@ -1131,10 +1134,12 @@
         })
       }).addTo(jjTargetGroup);
 
+      // Aircraft as the end arrow, nose pointing along the run-in
       L.marker([jjEndRun.lat, jjEndRun.lon], {
+        interactive: false,
         icon: L.divIcon({
-          html: `<div class="jumprun-arrow" style="color: #e040fb; transform: rotate(${jjArrowAngle}deg);">▶</div>`,
-          className: '', iconSize: [24, 24], iconAnchor: [12, 12]
+          html: `<svg class="runin-plane" viewBox="0 0 24 24" style="transform: rotate(${jjRunwayHdg}deg);"><path d="M12 1.5c.8 0 1.3.8 1.3 1.8V9l8.2 4.6v2.1l-8.2-2.6v5.3l2.6 1.9v1.6L12 20.8l-3.9 1.1v-1.6l2.6-1.9v-5.3l-8.2 2.6v-2.1L10.7 9V3.3c0-1 .5-1.8 1.3-1.8z"/></svg>`,
+          className: '', iconSize: [34, 34], iconAnchor: [17, 17]
         })
       }).addTo(jjTargetGroup);
 
