@@ -1049,6 +1049,8 @@
       });
 
       const jjRunwayHdg = bestRunwayHdg;
+      // Shown to pilots as the painted runway number x10 (e.g. 221 true -> 220); the map line keeps the true heading
+      const jjHdgLabel = String((Math.round(jjRunwayHdg / 10) * 10) % 360 || 360).padStart(3, '0') + '°';
       const wind15kSpd = latest15kWind.spd;
       const wind15kDir = latest15kWind.dir;
 
@@ -1130,7 +1132,7 @@
       L.marker(map.layerPointToLatLng(tagPx), {
         interactive: false,
         icon: L.divIcon({
-          html: `<div class="runin-tag">${String(jjRunwayHdg).padStart(3, '0')}°</div>`,
+          html: `<div class="runin-tag">${jjHdgLabel}</div>`,
           className: '', iconSize: [48, 20], iconAnchor: [24, 10]
         })
       }).addTo(jjTargetGroup);
@@ -1159,7 +1161,7 @@
       const jjSideName = jjSideMultiplier > 0 ? 'Right' : 'Left';
       const elJjHdg = document.getElementById('ov-jj-heading');
       const elJjOff = document.getElementById('ov-jj-offset');
-      if (elJjHdg) elJjHdg.innerText = `${String(jjRunwayHdg).padStart(3, '0')}°`;
+      if (elJjHdg) elJjHdg.innerText = jjHdgLabel;
       if (elJjOff) elJjOff.innerHTML = `${Math.abs(greenOffsetNM).toFixed(1)} ${greenOffsetNM < 0 ? 'Before' : 'Past'}<br>${jjOffsetDist.toFixed(1)} ${jjSideName}`;
 
       let sectorName;
