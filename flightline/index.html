@@ -1035,8 +1035,9 @@
         effectiveGust = (aromeGst + gfsGst + ecmwfGst) / 3;
       }
 
-      const runwayEnds = [42, 222, 170, 350];
-      let bestRunwayHdg = 42;
+      // True headings of the runway ends (04/22 and 17/35), measured against the centrelines on the satellite imagery
+      const runwayEnds = [41, 221, 170, 350];
+      let bestRunwayHdg = 41;
       let minAngleDiff = 999;
 
       runwayEnds.forEach(rwy => {
