@@ -835,6 +835,14 @@
     const GROUPS_ON_LOAD = 8;           // typical 6-10 groups: used to centre the exit string on light days
     const LIGHT_WIND_FADE_MPH = 10;     // 15k wind at which the "half before centre" shift has faded to nothing
 
+    // Freefall drift: the green light is placed so the first group OPENS over the centre
+    const EXIT_ALT_FT = 15000;          // exit height AGL
+    const OPENING_ALT_FT = 4000;        // opening height AGL (pull at ~4.5k, open by ~4k)
+    const FREEFALL_RATE_FPS = 176;      // belly terminal (~120 mph)
+    const TERMINAL_TIME_SEC = 10;       // first ~1,000 ft is slower while accelerating off the plane
+    const FORWARD_THROW_NM = 0.1;       // carried forward along the run-in by the aircraft's speed
+    const DRIFT_SLICE_FT = 500;
+
     function updateClocks() {
       const now = new Date();
       const elCur = document.getElementById('clock-current');
@@ -876,6 +884,25 @@
     let cachedWeatherData = [248, 18, 30, 248, 20, 30, 248, 18, 33];
     let liveWindOverride = { dir: 250, spd: 12, gst: 18 };
     let latest15kWind = { dir: 248, spd: 61 };
+    let latestFreefallDrift = { east: 0, north: 0, sec: 0 };   // NM the jumper moves exit -> opening
+
+    // Integrate the wind through the freefall, slice by slice. windAt(aglFt) -> { dir, spd(mph) }
+    function computeFreefallDrift(windAt) {
+      let east = 0, north = 0, sec = 0;
+      for (let top = EXIT_ALT_FT; top > OPENING_ALT_FT; top -= DRIFT_SLICE_FT) {
+        const slice = Math.min(DRIFT_SLICE_FT, top - OPENING_ALT_FT);
+        const fallen = EXIT_ALT_FT - top;
+        // Accelerating phase covers roughly the first 1,000 ft in TERMINAL_TIME_SEC
+        const dt = fallen < 1000 ? slice * TERMINAL_TIME_SEC / 1000 : slice / FREEFALL_RATE_FPS;
+        const w = windAt(top - slice / 2);
+        const nm = w.spd * 0.868976 * dt / 3600;
+        const toward = ((w.dir + 180) % 360) * Math.PI / 180;   // wind blows FROM dir
+        east += nm * Math.sin(toward);
+        north += nm * Math.cos(toward);
+        sec += dt;
+      }
+      return { east, north, sec };
+    }
 
     function getArrow(deg) {
       if (deg === undefined || deg === null) return '↑';
@@ -1054,14 +1081,15 @@
       const wind15kSpd = latest15kWind.spd;
       const wind15kDir = latest15kWind.dir;
 
-      // Total upwind offset: 0.05 NM per 10 mph of 15k wind, split into along-run (headwind) and
-      // across-run (crosswind) parts so the two together point straight into the upper wind
-      const totalOffsetNM = (wind15kSpd / 10) * 0.05;
-      const angleDiff = (wind15kDir - jjRunwayHdg + 360) % 360;
-      const angleRad = (angleDiff * Math.PI) / 180;
-      const spotOffset = totalOffsetNM * Math.cos(angleRad);              // + = past centre (wind on the nose)
-      const jjOffsetDist = totalOffsetNM * Math.abs(Math.sin(angleRad));  // sideways, toward the side the wind comes from
-      const jjSideMultiplier = (angleDiff > 180 && angleDiff < 360) ? -1 : 1;
+      // Exit point = centre minus the freefall drift (through every layer, exit -> opening) minus the
+      // forward throw, so the first group opens over the centre. Split into along-run and across-run parts.
+      const hdgRad = (jjRunwayHdg * Math.PI) / 180;
+      const exitEast = -latestFreefallDrift.east - FORWARD_THROW_NM * Math.sin(hdgRad);
+      const exitNorth = -latestFreefallDrift.north - FORWARD_THROW_NM * Math.cos(hdgRad);
+      const spotOffset = exitEast * Math.sin(hdgRad) + exitNorth * Math.cos(hdgRad);   // + = past centre
+      const acrossNM = exitEast * Math.cos(hdgRad) - exitNorth * Math.sin(hdgRad);     // + = right of the run
+      const jjOffsetDist = Math.abs(acrossNM);
+      const jjSideMultiplier = acrossNM >= 0 ? 1 : -1;
       const jjOffsetBearing = (jjRunwayHdg + (jjSideMultiplier * 90) + 360) % 360;
 
       const jjOrigin = computeDestinationPoint(lat, lon, jjOffsetBearing, jjOffsetDist);
@@ -1391,6 +1419,21 @@
         const w7k = aloftAt(7000, 2.3, 18);
         const w10k = aloftAt(10000, 2.8, 25);
         latest15kWind = aloftAt(15000, 3.4, 30);
+
+        // Freefall drift from the real profile; without it, interpolate between the estimated layers (u/v)
+        const fallbackLayers = [[3000, w3k], [7000, w7k], [10000, w10k], [15000, latest15kWind]];
+        const fallbackWindAt = (agl) => {
+          let i = 0;
+          while (i < fallbackLayers.length - 2 && agl > fallbackLayers[i + 1][0]) i++;
+          const [a0, wa] = fallbackLayers[i], [a1, wb] = fallbackLayers[i + 1];
+          const t = Math.max(0, Math.min(1, (agl - a0) / (a1 - a0)));
+          const ra = wa.dir * Math.PI / 180, rb = wb.dir * Math.PI / 180;
+          const u = wa.spd * Math.sin(ra) * (1 - t) + wb.spd * Math.sin(rb) * t;
+          const v = wa.spd * Math.cos(ra) * (1 - t) + wb.spd * Math.cos(rb) * t;
+          return { dir: (Math.atan2(u, v) * 180 / Math.PI + 360) % 360, spd: Math.hypot(u, v) };
+        };
+        latestFreefallDrift = computeFreefallDrift(agl =>
+          (aloft && aloft.hourly ? windAloftAtAgl(aloft.hourly, currentIdx, agl) : null) || fallbackWindAt(agl));
 
         updateDashboardMap();
 
