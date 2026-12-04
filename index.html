@@ -588,7 +588,12 @@
                     </div>
                 </div>
                 <div class="hero-photo">
-                    <img src="banner.jpg" alt="Richie Taylor standing on a rock, looking out across open moorland under a big sky" width="960" height="1280" fetchpriority="high">
+                    <picture>
+                        <source type="image/webp"
+                                srcset="banner-480.webp 480w, banner-720.webp 720w, banner-960.webp 960w"
+                                sizes="(max-width: 820px) 100vw, 600px">
+                        <img src="banner.jpg" alt="Richie Taylor standing on a rock, looking out across open moorland under a big sky" width="960" height="1280" fetchpriority="high">
+                    </picture>
                 </div>
             </div>
         </div>
@@ -596,7 +601,12 @@
         <section id="about" class="about">
             <div class="wrap">
                 <figure class="portrait">
-                    <img src="profile.jpg" alt="Portrait of Richie Taylor, The Brutal Truth Life Coach in Yeovil, UK" width="591" height="1280" loading="lazy">
+                    <picture>
+                        <source type="image/webp"
+                                srcset="profile-300.webp 300w, profile-591.webp 591w"
+                                sizes="(max-width: 820px) 18rem, 320px">
+                        <img src="profile.jpg" alt="Portrait of Richie Taylor, The Brutal Truth Life Coach in Yeovil, UK" width="591" height="1280" loading="lazy">
+                    </picture>
                 </figure>
                 <div class="about-copy">
                     <h2>About Richie Taylor</h2>
