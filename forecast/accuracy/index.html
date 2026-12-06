@@ -3,7 +3,7 @@
 <!-- REVISION: v2.0                                                            -->
 <!-- TARGET FILE: forecast/accuracy/index.html                                 -->
 <!-- Reads summary.json, days.csv and pairs/YYYY-MM.csv from the forecast-data -->
-<!-- branch, written every 3 hours by .github/workflows/forecast-verify.yml.   -->
+<!-- branch, written hourly by .github/workflows/forecast-verify.yml.         -->
 <!-- BACKUPS: previous versions are kept in forecast/accuracy/revisions/       -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
@@ -153,8 +153,8 @@
         <details class="how">
             <summary><i class="fa-solid fa-circle-info"></i>How this is worked out</summary>
             <ul class="method">
-                <li>At about 06:00 and 18:00 UTC each day, a scheduled job saves exactly what the forecast page shows for 08:00-18:00 over the next 7 days.</li>
-                <li>Every 3 hours it collects the actual weather reports (METARs) from Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no report of its own, so each forecast hour is checked against both airports.</li>
+                <li>Twice a day (once in the morning, once in the afternoon or evening), a scheduled job saves exactly what the forecast page shows for 08:00-18:00 over the next 7 days.</li>
+                <li>Every hour it collects the actual weather reports (METARs) from Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no report of its own, so each forecast hour is checked against both airports.</li>
                 <li>Airport cloud heights are converted to feet above Dunkeswell (833 ft). "Cloudbase" compares RichBot's base with the airport's lowest layer of scattered cloud or more (3+ oktas).</li>
                 <li>"Jumpable" uses the page's rules: wind or gusts over 23 mph, rain, fog, visibility under 3 km, a base under 2,000 ft or very heavy cloud = not jumpable.</li>
                 <li>The day-by-day list uses the morning forecast for that day (or the closest one before it).</li>

@@ -5,9 +5,10 @@ Checks what the RichBot forecast page (richietaylor.net/forecast/) predicted aga
 what actually happened at the nearest airports with weather reports (METARs):
 Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no METAR of its own.
 
-Run by .github/workflows/forecast-verify.yml every 3 hours. Each run:
-  1. Snapshot  - at about 06:00 and 18:00 UTC, opens the live page in a headless
-                 browser and saves window.richbotSnapshot() (exactly what staff see).
+Run by .github/workflows/forecast-verify.yml every hour. Each run:
+  1. Snapshot  - twice a day (a morning and an afternoon/evening slot), opens the live
+                 page in a headless browser and saves window.richbotSnapshot()
+                 (exactly what staff see). The first run in each slot takes it.
   2. Observe   - downloads the last 30 hours of METARs for both airports.
   3. Pair      - matches every forecast hour that is now in the past with the
                  nearest METAR (within 30 min), per airport.
@@ -33,8 +34,10 @@ PAGE_URL = "https://richietaylor.net/forecast/"
 STATIONS = {"EGTE": "Exeter", "EGDY": "Yeovilton"}
 AIRFIELD_ELEV_FT = 833          # Dunkeswell, 254 m
 LOCAL_TZ = ZoneInfo("Europe/London")
-SNAPSHOT_SLOTS_UTC = (6, 18)    # morning-of and evening-before forecasts
-SLOT_GRACE_HOURS = 3            # GitHub's scheduler can run late
+# Snapshot slots: (file label hour, first UTC hour, last UTC hour). GitHub's scheduler
+# skips most runs and starts others hours late, so each slot covers half the day and
+# the first run inside it takes the snapshot, rather than needing a run near 06/18.
+SNAPSHOT_SLOTS_UTC = ((6, 0, 11), (18, 12, 23))   # morning-of and evening-before forecasts
 KEEP_SNAPSHOT_DAYS = 10         # a 7-day forecast is fully verified after 8 days
 MATCH_WINDOW_MIN = 30
 LAT, LON = 50.880, -3.230
@@ -133,8 +136,8 @@ def angle_diff(a, b):
 def snapshot_slot(now, force):
     if force:
         return now.hour
-    for slot in SNAPSHOT_SLOTS_UTC:
-        if slot <= now.hour < slot + SLOT_GRACE_HOURS:
+    for slot, first, last in SNAPSHOT_SLOTS_UTC:
+        if first <= now.hour <= last:
             return slot
     return None
 

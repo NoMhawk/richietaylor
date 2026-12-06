@@ -15,7 +15,7 @@ Repository: `NoMhawk/RichieTaylor`.
   - `forecast/index.html` - the forecast page. `CONFIG.tuning` holds the only values you may change.
   - `forecast/revisions/` - backups of every previous version.
   - `.github/scripts/forecast_verify.py` - how the data below is produced (read it to understand the fields).
-- `forecast-data` branch (written every 3 hours by `.github/workflows/forecast-verify.yml`)
+- `forecast-data` branch (written hourly by `.github/workflows/forecast-verify.yml`)
   - `summary.json` - accuracy statistics: windows `last_7_days`, `last_30_days`, `all_time`; each split
     `by_lead`, `by_station`, model wind errors (`models_wind_mph`), and `by_revision`.
   - `pairs/YYYY-MM.csv` - every forecast hour matched with the actual airport report (Exeter EGTE, Yeovilton EGDY).
