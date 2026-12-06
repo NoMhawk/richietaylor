@@ -1,12 +1,15 @@
 <!-- ========================================================================= -->
 <!-- RichBot - Forecast Accuracy                                               -->
-<!-- REVISION: v2.0                                                            -->
+<!-- REVISION: v2.1                                                            -->
 <!-- TARGET FILE: forecast/accuracy/index.html                                 -->
 <!-- Reads summary.json, days.csv and pairs/YYYY-MM.csv from the forecast-data -->
 <!-- branch, written every 3 hours by .github/workflows/forecast-verify.yml.   -->
 <!-- BACKUPS: previous versions are kept in forecast/accuracy/revisions/       -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v2.1 (2026-12-06)                                                         -->
+<!--   - Only daylight hours (08:00 to the sunset hour) count. Hours after     -->
+<!--     dark are left out of the statistics and the day-by-day hour table.    -->
 <!-- v2.0 (2026-11-26)                                                         -->
 <!--   - Re-laid out to be easier to read: plain-English summary at the top,   -->
 <!--     colour-coded headline tiles (green / amber / red), a day-by-day list  -->
@@ -158,6 +161,7 @@
                 <li>Airport cloud heights are converted to feet above Dunkeswell (833 ft). "Cloudbase" compares RichBot's base with the airport's lowest layer of scattered cloud or more (3+ oktas).</li>
                 <li>"Jumpable" uses the page's rules: wind or gusts over 23 mph, rain, fog, visibility under 3 km, a base under 2,000 ft or very heavy cloud = not jumpable.</li>
                 <li>The day-by-day list uses the morning forecast for that day (or the closest one before it).</li>
+                <li>Only daylight hours count: 08:00 up to the sunset hour, the same hours the forecast page scores.</li>
                 <li>Exeter and Yeovilton are lower and more sheltered than Dunkeswell, so the hilltop is usually a bit windier than the airports report.</li>
                 <li>Every morning a review agent reads these results and writes a short report. Once there are 14 days of data it may make small tuning changes (model weights and cloudbase corrections only, at most one a week).</li>
             </ul>
@@ -294,7 +298,7 @@
     }
 
     function hourTable(date, issued) {
-        const rows = pairRows.filter(r => r.issued === issued && r.valid.startsWith(date));
+        const rows = pairRows.filter(r => r.issued === issued && r.valid.startsWith(date) && r.daylight !== '0');
         const byHour = {};
         rows.forEach(r => { (byHour[r.valid.slice(11, 16)] ||= {})[r.station] = r; });
         const hours = Object.keys(byHour).sort();
