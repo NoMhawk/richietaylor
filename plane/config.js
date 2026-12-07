@@ -6,7 +6,7 @@ window.PLANE_CONFIG = {
   // Where the page gets live data. The public feeds don't allow web pages
   // to read them directly, so this points at a small relay (see relay/README.md).
   // "{hex}" is replaced with the code above. Leave empty until the relay is set up.
-  relayUrl: "",
+  relayUrl: "https://plane-relay.cloudfare-f06.workers.dev",
 
   airfield: { name: "Dunkeswell", lat: 50.8597, lon: -3.2342, elevationFt: 840 },
 
