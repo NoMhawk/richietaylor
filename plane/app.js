@@ -115,7 +115,7 @@
   function currentPhase() {
     const s = samples[samples.length - 1];
     const now = nowMs();
-    if (!s) return { phase: "unknown" };
+    if (!s) return { phase: lastFetchOk ? "away" : "unknown" };
     const age = now - s.t;
     const load = loads[loads.length - 1];
     if (age > C.lostAfterSeconds * 1000) {
