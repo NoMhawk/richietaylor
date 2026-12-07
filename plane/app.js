@@ -83,6 +83,118 @@
     else map.panTo([C.airfield.lat, C.airfield.lon]);
   }
 
+
+  // ---------- find the plane from where you are ----------
+  const finder = { pos: null, heading: null, locNote: "", compassNote: "", started: false, plane: null, raf: 0 };
+  let youMarker = null;
+  const youLine = L.polyline([], { color: "#1c7ed6", weight: 2, opacity: 0.7, dashArray: "2 6" }).addTo(map);
+  const DIRS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  const dirName = (b) => DIRS[Math.round(b / 45) % 8];
+
+  function lookUpWords(e) {
+    if (e >= 70) return "Almost straight overhead";
+    if (e >= 45) return "High in the sky";
+    if (e >= 25) return "About a third of the way up the sky";
+    if (e >= 10) return "Low in the sky";
+    return "Just above the horizon";
+  }
+
+  // Where the person is looking from: their phone's position, or the landing area.
+  function viewpoint() {
+    if (finder.pos) {
+      const far = miles(finder.pos.lat, finder.pos.lon, C.airfield.lat, C.airfield.lon) > 30;
+      if (!(DEMO && far)) return { lat: finder.pos.lat, lon: finder.pos.lon, mine: true };
+      finder.locNote = "You're a long way from " + C.airfield.name + ", so the demo shows the view from the landing area.";
+    }
+    return { lat: C.airfield.lat, lon: C.airfield.lon, mine: false };
+  }
+
+  function onOrient(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;          // iPhone
+    else if (e.absolute && typeof e.alpha === "number") h = 360 - e.alpha;               // Android
+    if (h == null) return;
+    const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    finder.heading = (h + so + 360) % 360;
+    finder.compassNote = "";
+    if (!finder.raf) finder.raf = requestAnimationFrame(() => { finder.raf = 0; renderFinder(); });
+  }
+
+  async function startFinding() {
+    finder.started = true;
+    $("findBtn").hidden = true;
+    // iPhones only allow the compass after asking, and the ask must come straight from a tap.
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        if ((await DeviceOrientationEvent.requestPermission()) !== "granted") finder.compassNote = "Compass access was turned down, so use the compass directions instead.";
+      } catch (e) { /* not supported here: listen anyway and fall back after a few seconds */ }
+    }
+    window.addEventListener("deviceorientationabsolute", onOrient, true);
+    window.addEventListener("deviceorientation", onOrient, true);
+    setTimeout(() => { if (finder.heading == null && !finder.compassNote) { finder.compassNote = "No compass found on this device, so use the compass directions."; renderFinder(); } }, 4000);
+
+    if (!navigator.geolocation) { finder.locNote = "This browser can't share your location, so this shows the view from the landing area."; renderFinder(); return; }
+    finder.locNote = "Finding your location…";
+    renderFinder();
+    navigator.geolocation.watchPosition((p) => {
+      finder.pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+      finder.locNote = "";
+      if (!youMarker) {
+        youMarker = L.marker([finder.pos.lat, finder.pos.lon], {
+          icon: L.divIcon({ className: "you-icon", html: '<div class="you-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+          title: "You", zIndexOffset: 900
+        }).addTo(map).bindTooltip("You", { direction: "top", offset: [0, -8] });
+      } else youMarker.setLatLng([finder.pos.lat, finder.pos.lon]);
+      renderFinder();
+    }, (err) => {
+      finder.locNote = err.code === 1
+        ? "Location access was turned down, so this shows the view from the landing area."
+        : "Couldn't find your location, so this shows the view from the landing area.";
+      renderFinder();
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  }
+  $("findBtn").addEventListener("click", startFinding);
+
+  function renderFinder() {
+    const s = finder.plane;
+    const v = viewpoint();
+    const arrow = $("dialArrow");
+    const compass = finder.heading != null;
+    $("dialRing").style.transform = "rotate(" + (compass ? -finder.heading : 0) + "deg)";
+    $("finderTitle").textContent = v.mine ? "Where to look from where you are" : "Where to look from the landing area";
+    youLine.setLatLngs(s && v.mine ? [[v.lat, v.lon], [s.lat, s.lon]] : []);
+
+    if (!s) {
+      arrow.classList.remove("on", "ahead");
+      $("finderMain").textContent = "The pointer appears when the plane is in range.";
+      $("finderSub").textContent = finder.locNote || finder.compassNote || (finder.started ? "Keep this page open." : "Tap below to point from where you're standing.");
+      return;
+    }
+
+    const b = bearing(v, s);
+    const groundM = miles(v.lat, v.lon, s.lat, s.lon) * 1609.34;
+    const upM = Math.max(0, (s.alt - C.airfield.elevationFt) * 0.3048);
+    const elev = Math.atan2(upM, groundM) * 180 / Math.PI;
+    const up = Math.round(elev) + "° up";
+    const dist = (groundM / 1609.34).toFixed(1) + " miles away";
+
+    arrow.classList.add("on");
+    if (compass) {
+      const rel = (b - finder.heading + 360) % 360;
+      const turn = Math.round(Math.min(rel, 360 - rel));
+      const ahead = turn <= 15;
+      arrow.classList.toggle("ahead", ahead);
+      arrow.style.transform = "rotate(" + rel + "deg)";
+      $("finderMain").textContent = ahead ? "Straight ahead, look " + up : "Turn " + (rel < 180 ? "right" : "left") + " " + turn + "°, then look " + up;
+      $("finderSub").textContent = lookUpWords(elev) + ", to the " + dirName(b) + ", " + dist + ". Hold your phone flat with the top pointing ahead." + (finder.locNote ? " " + finder.locNote : "");
+    } else {
+      arrow.classList.remove("ahead");
+      arrow.style.transform = "rotate(" + b + "deg)";
+      $("finderMain").textContent = "Look " + dirName(b) + ", " + up;
+      $("finderSub").textContent = lookUpWords(elev) + ", " + dist + "." + (finder.locNote ? " " + finder.locNote : finder.compassNote ? " " + finder.compassNote : "");
+    }
+  }
+
   // ---------- ingest ----------
   function addSample(s) {
     const prev = samples[samples.length - 1];
@@ -238,6 +350,8 @@
     oldTrail.setLatLngs(old);
 
     renderLoads();
+    finder.plane = fresh ? s : null;
+    renderFinder();
 
     const ageTxt = lastFetchOk ? "Updated " + ago(Date.now() - lastFetchOk) : "Not updated yet";
     $("updated").textContent = DEMO ? "Demo time " + fmtTime(now) : ageTxt;
