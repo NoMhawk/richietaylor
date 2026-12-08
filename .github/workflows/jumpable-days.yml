@@ -1,0 +1,63 @@
+name: Jumpable Days Tally
+
+# Counts how many days so far this year were actually jumpable at Dunkeswell, from
+# Exeter (EGTE) and Yeovilton (EGDY) weather reports. Saved to jumpable-days/<year>.json
+# on the `forecast-data` branch; shown on https://richietaylor.net/forecast/
+
+on:
+  schedule:
+    # A few times a day, because GitHub drops some scheduled runs. Runs after the first
+    # one in a day only recount the last 3 days, which takes seconds.
+    - cron: '40 5 * * *'
+    - cron: '40 11 * * *'
+    - cron: '40 17 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/jumpable_days.py'
+      - '.github/workflows/jumpable-days.yml'
+
+concurrency:
+  group: jumpable-days
+  cancel-in-progress: false
+
+jobs:
+  tally:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout scripts (main)
+        uses: actions/checkout@v4
+        with:
+          path: site
+          sparse-checkout: .github
+
+      - name: Checkout data (forecast-data)
+        uses: actions/checkout@v4
+        with:
+          ref: forecast-data
+          path: data
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Count jumpable days
+        run: python site/.github/scripts/jumpable_days.py --data data
+
+      - name: Save data
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "richbot-verify"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A jumpable-days
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -q -m "Jumpable days $(date -u +%Y-%m-%dT%H:%MZ)"
+          # The verification job also pushes to forecast-data; rebase onto it if it got there first.
+          for i in 1 2 3 4; do git push && exit 0; git pull --rebase -q || exit 1; sleep 5; done
+          exit 1

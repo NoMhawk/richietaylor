@@ -5,6 +5,11 @@
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- 2026-12-08 (display only, revision and JUMP % unchanged)                 -->
+<!--   - Added "Jumpable Days This Year": a header chip (X of Y days) and a  -->
+<!--     panel splitting it by weekday and month, from actual Exeter and     -->
+<!--     Yeovilton reports. Code: forecast/jumpable-days.js; data written by -->
+<!--     .github/workflows/jumpable-days.yml.                                -->
 <!-- v5.4 (2026-12-08) - first changes from the accuracy checks (13 days,      -->
 <!--   944 daylight hours vs Exeter and Yeovilton; replayed old forecasts:     -->
 <!--   jump calls right 73% -> 76%, same/next day 77% -> 83%, day JUMP %       -->
@@ -311,6 +316,7 @@
                 <span id="last-updated" class="last-updated">
                     <i class="fa-solid fa-sync fa-spin" style="color: var(--accent-sky);"></i> Loading...
                 </span>
+                <button type="button" id="jd-chip" class="jd-chip jd-muted"><i class="fa-solid fa-calendar-check"></i> Jumpable days...</button>
                 <div class="unit-toggle" role="group" aria-label="Wind units" title="Wind speed units">
                     <button type="button" id="unit-mph" onclick="setWindUnit('mph')">MPH</button>
                     <button type="button" id="unit-kt" onclick="setWindUnit('kt')">KT</button>
@@ -362,6 +368,15 @@
                 <div class="outlook-days-grid" id="outlook-days-container">
                     <!-- Populated dynamically via JS -->
                 </div>
+            </div>
+
+            <!-- [SUB-SECTION: JUMPABLE DAYS THIS YEAR] (filled by jumpable-days.js; display only) -->
+            <div class="panel" id="jd-panel" style="scroll-margin-top: 1rem;">
+                <div class="panel-header">
+                    <h3 class="panel-title"><i class="fa-solid fa-calendar-check" style="color: var(--accent-emerald);"></i>Jumpable Days This Year</h3>
+                    <span class="badge">Actual weather, by weekday</span>
+                </div>
+                <div id="jd-body"><p class="jd-note">Loading...</p></div>
             </div>
 
             <!-- [SUB-SECTION: WINDY SATELLITE & CLOUDS MAP] -->
@@ -1477,5 +1492,6 @@
             setInterval(fetchAllData, CONFIG.refreshIntervalMinutes * 60 * 1000);
         };
     </script>
+    <script src="jumpable-days.js?v=1.0"></script>
 </body>
 </html>
