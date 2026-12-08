@@ -1,0 +1,79 @@
+name: Dunkeswell Station Logger
+
+# Logs Dunkeswell's own Davis weather station (the WeatherLink feed behind
+# dunkeswell.co.uk/weather) every 10 minutes to dunkeswell/ on the `forecast-data` branch.
+# The feed has no history, so readings must be taken as they happen. GitHub drops most
+# scheduled runs, so each job runs for about 5.5 hours, sampling every 10 minutes and
+# saving every 30, then starts the next job itself. The schedule only restarts the chain
+# if it breaks (a queued run waits for the current one; it never runs two at once).
+
+on:
+  schedule:
+    - cron: '7 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/dunkeswell_logger.py'
+      - '.github/workflows/dunkeswell-logger.yml'
+
+concurrency:
+  group: dunkeswell-logger
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+      actions: write
+
+    steps:
+      - name: Checkout scripts (main)
+        uses: actions/checkout@v4
+        with:
+          path: site
+          sparse-checkout: .github
+
+      - name: Checkout data (forecast-data)
+        uses: actions/checkout@v4
+        with:
+          ref: forecast-data
+          path: data
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Log every 10 minutes for about 5.5 hours
+        working-directory: data
+        run: |
+          git config user.name "richbot-verify"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          save() {
+            git add -A dunkeswell
+            git diff --cached --quiet && return 0
+            git commit -q -m "Dunkeswell station $(date -u +%Y-%m-%dT%H:%MZ)"
+            # forecast-verify and the review agent also push to forecast-data; they never
+            # touch dunkeswell/, so a rebase onto them is always clean.
+            for i in 1 2 3 4; do git push -q && return 0; sleep 5; git pull --rebase -q || return 1; done
+            return 1
+          }
+          end=$(( $(date +%s) + 330*60 ))
+          n=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            python ../site/.github/scripts/dunkeswell_logger.py --data . || true
+            n=$((n + 1))
+            if [ "$n" -eq 1 ] || [ $((n % 3)) -eq 0 ]; then save || echo "save failed, will retry"; fi
+            sleep 600
+          done
+          save
+
+      - name: Start the next job
+        # not after a manual cancel, so cancelling a run stops the chain
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/dunkeswell-logger.yml/dispatches" -f ref=main

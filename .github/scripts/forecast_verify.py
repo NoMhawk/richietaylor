@@ -5,16 +5,16 @@ Checks what the RichBot forecast page (richietaylor.net/forecast/) predicted aga
 what actually happened at the nearest airports with weather reports (METARs):
 Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no METAR of its own, but the
 airfield has a Davis Vantage Pro2 station on site, published through WeatherLink. Its
-public feed is logged every run as a third check (station "DUNK"), for wind, gusts and
-rain only: it has no cloud or visibility sensor.
+public feed is logged every 10 minutes by dunkeswell_logger.py (its own workflow, because
+GitHub drops most hourly scheduled runs) and used here as a third check (station "DUNK"),
+for wind, gusts and rain only: it has no cloud or visibility sensor.
 
 Run by .github/workflows/forecast-verify.yml every hour. Each run:
   1. Snapshot  - twice a day (a morning and an afternoon/evening slot), opens the live
                  page in a headless browser and saves window.richbotSnapshot()
                  (exactly what staff see). The first run in each slot takes it.
-  2. Observe   - downloads the last 30 hours of METARs for both airports, and the
-                 current Dunkeswell station reading (the feed has no history, so
-                 only runs that happen are logged).
+  2. Observe   - downloads the last 30 hours of METARs for both airports.
+                 Dunkeswell readings are already in dunkeswell/ (see above).
   3. Pair      - matches every forecast hour that is now in the past with the
                  nearest METAR (within 30 min), per airport. Hours after the local
                  sunset hour are marked daylight=0 and left out of the statistics.
@@ -42,6 +42,7 @@ STATIONS = {"EGTE": "Exeter", "EGDY": "Yeovilton"}          # METAR airports (al
 # behind https://www.dunkeswell.co.uk/weather. Current reading only, no history.
 DUNK = "DUNK"
 DUNK_FEED = "https://www.weatherlink.com/embeddablePage/getData/14d0f62d866a442d8b14b97a2aa75356"
+DUNK_DIR = "dunkeswell"         # dunkeswell/YYYY-MM-DD.json on forecast-data, written by dunkeswell_logger.py
 DUNK_MAX_AGE_MIN = 30           # ignore the reading if the station has not reported for this long
 DUNK_RAIN_GAP_MIN = 120         # rain = daily total went up since a reading no more than this old
 CHECK_STATIONS = {**STATIONS, DUNK: "Dunkeswell"}
@@ -349,14 +350,14 @@ def collect_dunkeswell(data_dir, now):
         return
     previous = None
     for day in sorted({t.strftime("%Y-%m-%d"), (t - timedelta(days=1)).strftime("%Y-%m-%d")}):
-        for ob in read_json(data_dir / "observations" / f"{day}.json", {}).get(DUNK, {}).values():
+        for ob in read_json(data_dir / DUNK_DIR / f"{day}.json", {}).values():
             if ob["time"] < t.strftime("%Y-%m-%dT%H:%MZ") and (previous is None or ob["time"] > previous["time"]):
                 previous = ob
     ob = parse_dunkeswell(d, previous)
-    path = data_dir / "observations" / f"{ob['time'][:10]}.json"
+    path = data_dir / DUNK_DIR / f"{ob['time'][:10]}.json"
     store = read_json(path, {})
-    new = ob["time"] not in store.get(DUNK, {})
-    store.setdefault(DUNK, {})[ob["time"]] = ob
+    new = ob["time"] not in store
+    store[ob["time"]] = ob
     write_json(path, store)
     print(f"dunkeswell: {'logged' if new else 'updated'} {ob['time']} - {ob['raw']}")
 
@@ -368,6 +369,10 @@ def load_observations(data_dir):
             for ob in reports.values():
                 ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
                 obs.setdefault(station, []).append(ob)
+    for path in sorted((data_dir / DUNK_DIR).glob("*.json")):
+        for ob in read_json(path, {}).values():
+            ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+            obs[DUNK].append(ob)
     return obs
 
 
@@ -644,10 +649,6 @@ def main():
     except Exception as e:
         ok = False
         print(f"observe FAILED: {e}", file=sys.stderr)
-    try:
-        collect_dunkeswell(data_dir, now)
-    except Exception as e:  # an undocumented feed: log it, but never fail the run for it
-        print(f"dunkeswell: feed failed ({e})", file=sys.stderr)
     pair_rows, day_rows = build_pairs(data_dir, now)
     build_summary(data_dir, now, pair_rows, day_rows)
     prune_snapshots(data_dir, now)
