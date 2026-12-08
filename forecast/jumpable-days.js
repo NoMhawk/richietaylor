@@ -1,5 +1,5 @@
 // =========================================================================
-// RichBot - Jumpable days this year (forecast/jumpable-days.js)  v1.0
+// RichBot - Jumpable days this year (forecast/jumpable-days.js)  v1.1 (month % row)
 // Shows how many days so far this year were actually jumpable, and how that
 // splits by day of the week and by month, to help pick opening days.
 // Data: jumpable-days/<year>.json on the forecast-data branch, written daily by
@@ -44,6 +44,7 @@
         .jd-grid { border-collapse: separate; border-spacing: 2px; font-size: 0.7rem; width: 100%; }
         .jd-grid th { font-weight: 700; color: var(--text-muted); padding: 0.15rem 0.25rem; text-align: center; }
         .jd-grid th.jd-rowh { text-align: left; color: var(--text-main); }
+        .jd-grid th.jd-mpct { color: var(--text-main); font-size: 0.75rem; font-weight: 800; }
         .jd-grid td { text-align: center; padding: 0.3rem 0.15rem; border-radius: 4px; font-variant-numeric: tabular-nums; min-width: 2.2rem; }
         .jd-note { font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
         .jd-legend { display: flex; align-items: center; gap: 0.35rem; font-size: 0.68rem; color: var(--text-muted); margin-top: 0.4rem; }
@@ -107,7 +108,12 @@
         }).join('');
 
         const months = Object.keys(t.grid).map(Number).sort((a, b) => a - b);
-        const gridHead = `<tr><th></th>${months.map(m => `<th>${MONTHS[m]}</th>`).join('')}</tr>`;
+        const monthTot = m => t.grid[m].reduce((acc, c) => ({ n: acc.n + c.n, j: acc.j + c.j }), { n: 0, j: 0 });
+        const pctRow = `<tr><th class="jd-rowh" title="Share of all days in the month that were jumpable">All</th>${months.map(m => {
+            const c = monthTot(m), p = pct(c.j, c.n);
+            return `<th class="jd-mpct" title="${MONTHS[m]}: ${c.j} of ${c.n} days jumpable (${p}%)">${p}%</th>`;
+        }).join('')}</tr>`;
+        const gridHead = `${pctRow}<tr><th></th>${months.map(m => `<th>${MONTHS[m]}</th>`).join('')}</tr>`;
         const gridRows = DAYS.map((d, i) => `<tr><th class="jd-rowh">${d}</th>${months.map(m => {
             const c = t.grid[m][i];
             if (!c.n) return '<td style="background:#f8fafc;color:var(--text-muted)">-</td>';
