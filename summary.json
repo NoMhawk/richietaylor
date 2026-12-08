@@ -1,5 +1,9 @@
 {
  "airfield_elev_ft": 833,
+ "airports": {
+  "EGDY": "Yeovilton",
+  "EGTE": "Exeter"
+ },
  "by_revision": {
   "v4.8": {
    "cloudbase_ft": {
@@ -91,7 +95,7 @@
   "windBiasMph": 0
  },
  "data_since": "2026-11-25T11:00",
- "generated": "2026-12-08T11:27Z",
+ "generated": "2026-12-08T11:37Z",
  "reports": [
   "2026-11-25.md",
   "2026-11-27.md",
@@ -115,9 +119,13 @@
   "rain_prob_pct": 25
  },
  "stations": {
+  "DUNK": "Dunkeswell",
   "EGDY": "Yeovilton",
   "EGTE": "Exeter"
  },
+ "wind_rain_only": [
+  "DUNK"
+ ],
  "windows": {
   "all_time": {
    "by_lead": {
@@ -539,6 +547,59 @@
     }
    },
    "by_station": {
+    "DUNK": {
+     "cloud_pct": {
+      "n": 0
+     },
+     "cloudbase_ft": {
+      "n": 0
+     },
+     "gust_mph_when_reported": {
+      "n": 0
+     },
+     "hours": 0,
+     "jumpable": {
+      "n": 0
+     },
+     "low_base_under_2000": {
+      "n": 0
+     },
+     "models_gust_mph_when_reported": {
+      "ecmwf_ifs025": {
+       "n": 0
+      },
+      "gfs_seamless": {
+       "n": 0
+      },
+      "icon_seamless": {
+       "n": 0
+      },
+      "meteofrance_seamless": {
+       "n": 0
+      }
+     },
+     "models_wind_mph": {
+      "ecmwf_ifs025": {
+       "n": 0
+      },
+      "gfs_seamless": {
+       "n": 0
+      },
+      "icon_seamless": {
+       "n": 0
+      },
+      "meteofrance_seamless": {
+       "n": 0
+      }
+     },
+     "rain": {
+      "n": 0
+     },
+     "wind_dir_deg_mae": null,
+     "wind_mph": {
+      "n": 0
+     }
+    },
     "EGDY": {
      "cloud_pct": {
       "bias": -13,
@@ -1388,6 +1449,59 @@
     }
    },
    "by_station": {
+    "DUNK": {
+     "cloud_pct": {
+      "n": 0
+     },
+     "cloudbase_ft": {
+      "n": 0
+     },
+     "gust_mph_when_reported": {
+      "n": 0
+     },
+     "hours": 0,
+     "jumpable": {
+      "n": 0
+     },
+     "low_base_under_2000": {
+      "n": 0
+     },
+     "models_gust_mph_when_reported": {
+      "ecmwf_ifs025": {
+       "n": 0
+      },
+      "gfs_seamless": {
+       "n": 0
+      },
+      "icon_seamless": {
+       "n": 0
+      },
+      "meteofrance_seamless": {
+       "n": 0
+      }
+     },
+     "models_wind_mph": {
+      "ecmwf_ifs025": {
+       "n": 0
+      },
+      "gfs_seamless": {
+       "n": 0
+      },
+      "icon_seamless": {
+       "n": 0
+      },
+      "meteofrance_seamless": {
+       "n": 0
+      }
+     },
+     "rain": {
+      "n": 0
+     },
+     "wind_dir_deg_mae": null,
+     "wind_mph": {
+      "n": 0
+     }
+    },
     "EGDY": {
      "cloud_pct": {
       "bias": -13,
@@ -2177,6 +2291,59 @@
     }
    },
    "by_station": {
+    "DUNK": {
+     "cloud_pct": {
+      "n": 0
+     },
+     "cloudbase_ft": {
+      "n": 0
+     },
+     "gust_mph_when_reported": {
+      "n": 0
+     },
+     "hours": 0,
+     "jumpable": {
+      "n": 0
+     },
+     "low_base_under_2000": {
+      "n": 0
+     },
+     "models_gust_mph_when_reported": {
+      "ecmwf_ifs025": {
+       "n": 0
+      },
+      "gfs_seamless": {
+       "n": 0
+      },
+      "icon_seamless": {
+       "n": 0
+      },
+      "meteofrance_seamless": {
+       "n": 0
+      }
+     },
+     "models_wind_mph": {
+      "ecmwf_ifs025": {
+       "n": 0
+      },
+      "gfs_seamless": {
+       "n": 0
+      },
+      "icon_seamless": {
+       "n": 0
+      },
+      "meteofrance_seamless": {
+       "n": 0
+      }
+     },
+     "rain": {
+      "n": 0
+     },
+     "wind_dir_deg_mae": null,
+     "wind_mph": {
+      "n": 0
+     }
+    },
     "EGDY": {
      "cloud_pct": {
       "bias": -26,
