@@ -6,7 +6,9 @@ name: Forecast Verification
 
 on:
   schedule:
-    - cron: '20 */3 * * *'   # every 3 hours; forecast snapshots at ~06:00 and ~18:00 UTC
+    # Hourly, because GitHub drops many scheduled runs and delays others by hours.
+    # The script takes one snapshot per half-day slot, so extra runs only add observations.
+    - cron: '20 * * * *'
   workflow_dispatch:
     inputs:
       force_snapshot:
@@ -67,4 +69,6 @@ jobs:
           git add -A
           git diff --cached --quiet && { echo "No changes"; exit 0; }
           git commit -q -m "Verification data $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          # The daily review agent also pushes to forecast-data; rebase onto it if it got there first.
+          for i in 1 2 3; do git push && exit 0; git pull --rebase -q || exit 1; done
+          exit 1
