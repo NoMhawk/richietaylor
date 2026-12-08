@@ -1,10 +1,23 @@
 <!-- ========================================================================= -->
-<!-- REVISION: v5.3                                                            -->
+<!-- REVISION: v5.4                                                            -->
 <!-- SYSTEM: RichBot - Skydive Southwest Flight Line Forecast                  -->
 <!-- TARGET FILE: forecast/index.html                                          -->
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v5.4 (2026-12-08) - first changes from the accuracy checks (13 days,      -->
+<!--   944 daylight hours vs Exeter and Yeovilton; replayed old forecasts:     -->
+<!--   jump calls right 73% -> 76%, same/next day 77% -> 83%, day JUMP %       -->
+<!--   15 pts too high -> about right).                                        -->
+<!--   - Owner decision: Met Office cloudbase lowered 300 ft                   -->
+<!--     (CONFIG.tuning.cloudbaseBiasFt 0 -> -300). It read about 500 ft too   -->
+<!--     high at both airports (~160 checks each).                             -->
+<!--   - Rain cut-off 50% -> 25% (CONFIG.rainLimitPct). Hours forecast at      -->
+<!--     25-49% rain had rain 83% of the time. Rain row and icons follow it.   -->
+<!--   - Estimated "clear" or CHECK base (beyond the Met Office range) now     -->
+<!--     scores half (CONFIG.estUnknownBaseFactor). Those hours were jumpable  -->
+<!--     only 43% of the time. Cards show CHECK CLOUDBASE (EST.) for them.     -->
+<!--     and the outlook says the day is uncertain.                            -->
 <!-- v5.3 (2026-12-06)                                                         -->
 <!--   - Day cards and outlook text stop at sunset. In winter the cards' last  -->
 <!--     column is the sunset hour (e.g. 16h) instead of 17h, which was dark.  -->
@@ -255,7 +268,7 @@
     <!-- [SECTION: CONFIGURATION & SETTINGS BLOCK] -->
     <script>
         const CONFIG = {
-            revision: "v5.3",
+            revision: "v5.4",
             systemName: "RichBot",
             locationName: "Skydive Southwest, Dunkeswell Airfield",
             latitude: 50.880,
@@ -264,6 +277,8 @@
             timezone: "Europe/London",
             refreshIntervalMinutes: 5,
             affWindLimitMph: 17,            // AFF student limit: 15 knots. Wind OR gusts above this = not AFF suitable
+            rainLimitPct: 25,               // rain probability at or above this = not jumpable (was 50 until v5.4)
+            estUnknownBaseFactor: 0.5,      // score multiplier when the estimated base is "clear" or CHECK (beyond Met Office range)
             cloudbaseCoverThreshold: 50,    // % cloud cover at a level that counts as the cloudbase (estimate)
             minCloudForBase: 25,
             cloudTopFt: 15000,              // cloud % only counts cloud below this height above the airfield (~16k ft above sea level)            // ignore a Met Office base if Low and Mid cloud are both below this %
@@ -274,7 +289,7 @@
                 modelWeights: { ecmwf_ifs025: 1, gfs_seamless: 1, icon_seamless: 1, meteofrance_seamless: 1 },
                 windBiasMph: 0,             // added to the averaged wind speed
                 gustBiasMph: 0,             // added to the averaged gusts
-                cloudbaseBiasFt: 0,         // added to the Met Office cloudbase
+                cloudbaseBiasFt: -300,      // added to the Met Office cloudbase (v5.4, owner: read ~500 ft high)
                 estCloudbaseBiasFt: 0       // added to the estimated cloudbase (beyond the Met Office range)
             }
         };
@@ -514,7 +529,7 @@
         }
 
         function getWeatherIcon(code, rainProb = 0) {
-            if (rainProb >= 30) {
+            if (rainProb >= CONFIG.rainLimitPct) {
                 if (code >= 95) return { icon: 'fa-cloud-bolt', color: '#9333ea', label: 'Thunderstorms' };
                 if (code >= 80 && code <= 82) return { icon: 'fa-cloud-showers-heavy', color: '#2563eb', label: 'Heavy Showers' };
                 return { icon: 'fa-cloud-rain', color: '#3b82f6', label: 'Rain Showers' };
@@ -802,13 +817,18 @@
             return typeof base === 'number' && base < 2000;
         }
 
+        // Estimated (not Met Office) base that says "clear" or CHECK: the sky is not really known
+        function isUnknownEstBase(d) {
+            return d.baseEstimated && (d.base === null || d.base === 'check');
+        }
+
         // One set of rules for the JUMP % and the outlook text.
         // Returns the problems for the hour and a 0-100 score.
         function assessHour(d) {
             const issues = [];
             const cloud = d.cloud;   // cloud below CONFIG.cloudTopFt above the airfield
             if (d.ws > 23 || d.wg > 23) issues.push('wind');
-            if (d.rain >= 50) issues.push('rain');
+            if (d.rain >= CONFIG.rainLimitPct) issues.push('rain');
             if (d.isFog) issues.push('fog');
             else if (d.vis < 3) issues.push('vis');
             if (isLowBase(d.base)) issues.push('lowbase');
@@ -819,6 +839,8 @@
                 score = 100;
                 if (cloud > 50) score -= Math.round(((cloud - 50) * 50) / 40);   // up to -50 at 89%
                 if ((typeof d.base === 'number' && d.base < 3500) || d.base === 'check') score -= 15;
+                // Beyond the Met Office range an estimated "clear" sky was often wrong: half marks
+                if (isUnknownEstBase(d)) score = Math.round(score * CONFIG.estUnknownBaseFactor);
             }
             return { issues, score: Math.max(0, score) };
         }
@@ -846,7 +868,7 @@
 
                 const { issues } = assessHour(d);
 
-                hours.push({ hour: hourNum, issues, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk });
+                hours.push({ hour: hourNum, issues, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
             }
             if (hours.length === 0) return 'No forecast available for this day.';
 
@@ -937,6 +959,11 @@
                 }
             }
 
+            // Hours scored at half because the estimated base can't say where the cloud is
+            if (hours.some(x => x.unknownBase && x.issues.length === 0)) {
+                lines.push('Cloudbase is only estimated this far ahead, so treat this day as uncertain.');
+            }
+
             // ---- 5. AFF students (wind limit only) ----
             const jumpable = hours.filter(x => x.issues.length === 0);
             if (jumpable.length > 0 && !jumpable.every(x => x.affOk)) {
@@ -981,6 +1008,7 @@
             let hasLowCloudbase = false;
             let hasFogWarning = false;
             let lowBaseFromMetOffice = false;
+            let hasUnknownEstBase = false;
             let affHours = 0;
 
             for (let h = dayStart; h < Math.min(dayStart + 11, hourly.time.length); h++) {
@@ -994,6 +1022,7 @@
                     hasLowCloudbase = true;
                     if (!d.baseEstimated) lowBaseFromMetOffice = true;
                 }
+                if (isUnknownEstBase(d)) hasUnknownEstBase = true;
                 if (d.isFog) hasFogWarning = true;
                 if (d.affOk) affHours++;
 
@@ -1001,7 +1030,7 @@
                 evaluatedHours++;
             }
             const likelihood = evaluatedHours > 0 ? Math.round(scoreSum / evaluatedHours) : 85;
-            return { likelihood, hasLowCloudbase, lowBaseEstimated: hasLowCloudbase && !lowBaseFromMetOffice, hasFogWarning, affHours, evaluatedHours };
+            return { likelihood, hasLowCloudbase, lowBaseEstimated: hasLowCloudbase && !lowBaseFromMetOffice, hasUnknownEstBase, hasFogWarning, affHours, evaluatedHours };
         }
 
         // [SUB-SECTION: 7-DAY OUTLOOK CARDS RENDERER]
@@ -1071,8 +1100,10 @@
                 timeRow += `</div>`; dirRow += `</div>`; spdRow += `</div>`; gustRow += `</div>`;
                 weatherRow += `</div>`; rainRow += `</div>`; tempRow += `</div>`; pressRow += `</div>`;
 
-                const cloudbaseWarningHtml = metrics.hasLowCloudbase 
-                    ? `<span class="cloudbase-warning-badge"><i class="fa-solid fa-triangle-exclamation mr-1"></i> CHECK CLOUDBASE${metrics.lowBaseEstimated ? ' (EST.)' : ''}</span>` 
+                // Low base, or an estimated base that can't say where the cloud is (scored at half)
+                const cloudbaseEst = metrics.hasLowCloudbase ? metrics.lowBaseEstimated : true;
+                const cloudbaseWarningHtml = (metrics.hasLowCloudbase || metrics.hasUnknownEstBase)
+                    ? `<span class="cloudbase-warning-badge"><i class="fa-solid fa-triangle-exclamation mr-1"></i> CHECK CLOUDBASE${cloudbaseEst ? ' (EST.)' : ''}</span>`
                     : '';
                 const fogWarningHtml = metrics.hasFogWarning
                     ? `<span class="cloudbase-warning-badge" style="background:#fee2e2; color:#991b1b; border-color:#f87171;"><i class="fa-solid fa-triangle-exclamation mr-1"></i> CHECK FOG / MIST</span>`
@@ -1137,9 +1168,8 @@
                 else if (value > 14) status = 'yellow';
                 else status = 'green';
             } else if (category === 'rain') {
-                if (value >= 60) { status = 'red'; label = `${value}%`; }
-                else if (value >= 40) { status = 'orange'; label = `${value}%`; }
-                else if (value >= 25) { status = 'yellow'; label = `${value}%`; }
+                if (value >= CONFIG.rainLimitPct) { status = 'red'; label = `${value}%`; }   // = not jumpable
+                else if (value >= 10) { status = 'yellow'; label = `${value}%`; }
                 else { status = 'green'; label = `${value}%`; }
             } else if (category === 'cloud') {
                 if (value >= 90) { status = 'red'; label = `${value}%`; }

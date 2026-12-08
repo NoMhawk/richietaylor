@@ -48,7 +48,7 @@ OPS_WIND_MPH = 23
 LOW_BASE_FT = 2000
 POOR_VIS_KM = 3
 HEAVY_CLOUD_PCT = 90
-RAIN_PROB_PCT = 50
+RAIN_PROB_PCT = 25            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4)
 
 COVER_PCT = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "CAVOK": 0,
              "FEW": 19, "SCT": 44, "BKN": 75, "OVC": 100, "OVX": 100, "VV": 100}
