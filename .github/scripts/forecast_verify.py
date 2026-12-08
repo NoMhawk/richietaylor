@@ -11,7 +11,8 @@ Run by .github/workflows/forecast-verify.yml every hour. Each run:
                  (exactly what staff see). The first run in each slot takes it.
   2. Observe   - downloads the last 30 hours of METARs for both airports.
   3. Pair      - matches every forecast hour that is now in the past with the
-                 nearest METAR (within 30 min), per airport.
+                 nearest METAR (within 30 min), per airport. Hours after the local
+                 sunset hour are marked daylight=0 and left out of the statistics.
   4. Summarise - writes summary.json, read by richietaylor.net/forecast/accuracy/
                  and by the weekly review agent.
 
@@ -61,7 +62,7 @@ PAIR_FIELDS = [
     "fc_ws", "ob_ws", "fc_wg", "ob_wg", "fc_dir", "ob_dir",
     "fc_base_state", "fc_base_ft", "fc_base_est", "ob_base_ft", "ob_ceiling_ft", "ob_lowest_ft",
     "fc_cloud", "ob_cloud", "fc_rain_prob", "ob_rain", "fc_vis", "ob_vis", "fc_fog", "ob_fog",
-    "fc_score", "fc_issues", "ob_issues", "fc_jumpable", "ob_jumpable", "ob_raw",
+    "fc_score", "fc_issues", "ob_issues", "fc_jumpable", "ob_jumpable", "ob_raw", "daylight",
 ] + [f"m_{m}_{f}" for m in MODELS for f in ("ws", "wg")]
 DAY_FIELDS = ["issued", "revision", "date", "lead_days", "station", "fc_likelihood", "ob_pct", "ob_hours"]
 
@@ -360,6 +361,12 @@ def build_pairs(data_dir, now):
                     "ob_hours": len(hours),
                 }
 
+    # Daylight = 08:00 to the local sunset hour, the same hours the page scores. Hours after
+    # dark are kept in pairs/ (daylight=0) but left out of every statistic: staff never use them.
+    for row in existing.values():
+        date, hour = row["valid"][:10], int(row["valid"][11:13])
+        row["daylight"] = "" if date not in sunset else int(hour <= sunset[date])
+
     by_month = {}
     for row in existing.values():
         by_month.setdefault(row["valid"][:7], []).append(row)
@@ -438,7 +445,12 @@ def bucket_of(lead_h):
     return None
 
 
+def is_daylight(row):
+    return str(row.get("daylight", "")) != "0"   # unknown (no sunset time yet) counts
+
+
 def build_summary(data_dir, now, pair_rows, day_rows):
+    pair_rows = [r for r in pair_rows if is_daylight(r)]
     windows = {"last_7_days": 7, "last_30_days": 30, "all_time": None}
     today = now.astimezone(LOCAL_TZ).date()
     out = {"generated": now.strftime("%Y-%m-%dT%H:%MZ"), "stations": STATIONS,

@@ -19,6 +19,7 @@ Repository: `NoMhawk/RichieTaylor`.
   - `summary.json` - accuracy statistics: windows `last_7_days`, `last_30_days`, `all_time`; each split
     `by_lead`, `by_station`, model wind errors (`models_wind_mph`), and `by_revision`.
   - `pairs/YYYY-MM.csv` - every forecast hour matched with the actual airport report (Exeter EGTE, Yeovilton EGDY).
+    Rows with `daylight` = 0 are after sunset: they are left out of `summary.json`, so ignore them too.
   - `days.csv` - each day's JUMP % against the share of daylight hours that were actually jumpable.
   - `reports/` - previous daily reports. Read the most recent ones first (at least the last 7).
 
