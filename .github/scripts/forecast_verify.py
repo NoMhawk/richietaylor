@@ -528,10 +528,14 @@ def fc_jump_call(r):
 
 
 def summarise_rows(rows):
+    """Wind, gusts, direction, rain and the model ranking use every station, Dunkeswell
+    included. The full jump call and cloud figures need cloud and visibility, so they use
+    the airports; Dunkeswell's own (wind and rain) jump call is only used on its own."""
     f = lambda r, k: num(r.get(k))
+    jump_rows = [r for r in rows if r["station"] != DUNK] or rows
     s = {
         "hours": len(rows),
-        "jumpable": verdict_stats([(fc_jump_call(r), r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in rows]),
+        "jumpable": verdict_stats([(fc_jump_call(r), r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in jump_rows]),
         "wind_mph": err_stats([(f(r, "fc_ws"), f(r, "ob_ws")) for r in rows]),
         "gust_mph_when_reported": err_stats([(f(r, "fc_wg"), f(r, "ob_wg")) for r in rows]),
         "wind_dir_deg_mae": None,
@@ -560,6 +564,29 @@ def summarise_days(rows):
     return {"jump_pct": pct, "day_verdict_50pct": verdict}
 
 
+def dunk_base_comparison(rows):
+    """Dunkeswell's rough cloudbase (temperature / dew point spread at the airfield) against
+    what Exeter and Yeovilton reported and what RichBot forecast, for the same hour.
+    Comparison only: it is never scored as an actual. Every figure is in ft above
+    Dunkeswell: the airport bases are already corrected for their lower elevation in
+    parse_metar(), and the dew point estimate is height above the station itself.
+    bias = estimate minus the other value (positive = the estimate reads higher)."""
+    est, fc, obs = {}, {}, {s: {} for s in STATIONS}
+    for r in sorted(rows, key=lambda r: r["issued"]):      # latest forecast issue wins
+        v = r["valid"]
+        if r["station"] == DUNK:
+            if num(r.get("ob_base_est_ft")) is not None:
+                est[v] = num(r["ob_base_est_ft"])
+        elif num(r.get("ob_base_ft")) is not None:
+            obs[r["station"]][v] = num(r["ob_base_ft"])
+        if r["fc_base_state"] == "ft" and num(r.get("fc_base_ft")) is not None:
+            fc[v] = num(r["fc_base_ft"])
+    out = {st: err_stats([(e, obs[st][v]) for v, e in est.items() if v in obs[st]], digits=0) for st in STATIONS}
+    out["forecast"] = err_stats([(e, fc[v]) for v, e in est.items() if v in fc], digits=0)
+    out["hours_with_estimate"] = len(est)
+    return out
+
+
 def bucket_of(lead_h):
     for name, lo, hi in LEAD_BUCKETS:
         if lo <= lead_h < hi:
@@ -573,9 +600,8 @@ def is_daylight(row):
 
 def build_summary(data_dir, now, pair_rows, day_rows):
     pair_rows = [r for r in pair_rows if is_daylight(r)]
-    # Headline figures stay on the two METAR airports, so they compare with earlier weeks and
-    # judge every rule (cloud, visibility). Dunkeswell's own station only gets a by_station row.
-    all_rows, pair_rows = pair_rows, [r for r in pair_rows if r["station"] in STATIONS]
+    # Every station counts for wind, gusts and rain (see summarise_rows). Day JUMP % needs
+    # cloud and visibility, so day rows use the airports only.
     all_day_rows, day_rows = day_rows, [r for r in day_rows if r["station"] in STATIONS]
     windows = {"last_7_days": 7, "last_30_days": 30, "all_time": None}
     today = now.astimezone(LOCAL_TZ).date()
@@ -588,14 +614,14 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()
         rows = [r for r in pair_rows if since is None or r["valid"][:10] > since]
-        station_rows = [r for r in all_rows if since is None or r["valid"][:10] > since]
         drows = [r for r in day_rows if since is None or r["date"] > since]
         w = {"overall": summarise_rows(rows), "by_lead": {}, "by_station": {}, "days": {}}
         for name, _, _ in LEAD_BUCKETS:
             w["by_lead"][name] = summarise_rows([r for r in rows if bucket_of(float(r["lead_h"])) == name])
         for st in CHECK_STATIONS:
-            w["by_station"][st] = summarise_rows([r for r in station_rows if r["station"] == st])
+            w["by_station"][st] = summarise_rows([r for r in rows if r["station"] == st])
         w["days"]["overall"] = summarise_days(drows)
+        w["dunkeswell_est_base"] = dunk_base_comparison(rows)
         for ld in sorted({int(r["lead_days"]) for r in drows}):
             w["days"][f"lead_{ld}_days"] = summarise_days([r for r in drows if int(r["lead_days"]) == ld])
         out["windows"][wname] = w
@@ -615,8 +641,8 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     out["data_since"] = min((r["valid"] for r in pair_rows), default=None)
     out["reports"] = sorted(p.name for p in (data_dir / "reports").glob("*.md"))
     write_json(data_dir / "summary.json", out)
-    print(f"summary: written ({len(pair_rows)} airport hour pairs, {len(all_rows)} with Dunkeswell; "
-          f"{len(day_rows)} airport day pairs, {len(all_day_rows)} with Dunkeswell)")
+    print(f"summary: written ({len(pair_rows)} hour pairs, {sum(r['station'] == DUNK for r in pair_rows)} from Dunkeswell; "
+          f"{len(day_rows)} airport day pairs)")
 
 
 def prune_snapshots(data_dir, now):

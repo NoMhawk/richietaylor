@@ -23,8 +23,11 @@ Repository: `NoMhawk/RichieTaylor`.
     Since 2026-12-08 there are also `DUNK` rows from Dunkeswell's own Davis station (on the airfield). It
     measures wind, gusts and rain only: no cloud or visibility, and gusts only when the day's top gust was in
     the last hour. `ob_base_est_ft` is a rough dew-point estimate, not a measurement: never tune cloudbase from it.
-    `summary.json` headline figures (`overall`, `by_lead`, `days`) use the two airports only; Dunkeswell appears
-    in `by_station`. It is the best wind check for the hilltop, so weigh its wind errors once it has 14+ days.
+    In `summary.json`, wind, gust, direction, rain and model figures in `overall`, `by_lead` and `by_revision`
+    include Dunkeswell; jump calls, cloudbase, cloud and `days` use the two airports only. `by_station.DUNK`
+    shows Dunkeswell alone. `dunkeswell_est_base` (per window) compares the dew-point estimate with the
+    airports' reported base and the forecast base (ft above Dunkeswell, bias = estimate minus other). Use it to
+    study whether a corrected estimate could help, but do not tune from it until it has 30+ days. It is the best wind check for the hilltop, so weigh its wind errors once it has 14+ days.
   - `dunkeswell/YYYY-MM-DD.json` - raw readings from Dunkeswell's station, every 10 minutes.
   - `days.csv` - each day's JUMP % against the share of daylight hours that were actually jumpable.
   - `reports/` - previous daily reports. Read the most recent ones first (at least the last 7).
