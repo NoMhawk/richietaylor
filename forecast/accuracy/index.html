@@ -1,12 +1,17 @@
 <!-- ========================================================================= -->
 <!-- RichBot - Forecast Accuracy                                               -->
-<!-- REVISION: v2.1                                                            -->
+<!-- REVISION: v2.2                                                            -->
 <!-- TARGET FILE: forecast/accuracy/index.html                                 -->
 <!-- Reads summary.json, days.csv and pairs/YYYY-MM.csv from the forecast-data -->
 <!-- branch, written hourly by .github/workflows/forecast-verify.yml.         -->
 <!-- BACKUPS: previous versions are kept in forecast/accuracy/revisions/       -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v2.2 (2026-12-08)                                                         -->
+<!--   - Dunkeswell's own Davis station (dunkeswell.co.uk/weather) added as a  -->
+<!--     third column beside Exeter and Yeovilton, logged hourly. It checks    -->
+<!--     wind, gusts and rain only; its cloudbase is a dew-point estimate for  -->
+<!--     reference. Headline figures still use the two airports.              -->
 <!-- v2.1 (2026-12-06)                                                         -->
 <!--   - Only daylight hours (08:00 to the sunset hour) count. Hours after     -->
 <!--     dark are left out of the statistics and the day-by-day hour table.    -->
@@ -137,7 +142,7 @@
             <div class="logo-icon"><i class="fa-solid fa-bullseye"></i></div>
             <div>
                 <h1 class="logo-title">RichBot Forecast Accuracy</h1>
-                <p class="logo-sub">What RichBot said, against what actually happened at Exeter and Yeovilton</p>
+                <p class="logo-sub">What RichBot said, against what actually happened at Exeter, Yeovilton and Dunkeswell</p>
             </div>
         </div>
         <a class="back-link" href="../"><i class="fa-solid fa-arrow-left"></i> Back to the forecast</a>
@@ -158,6 +163,7 @@
             <ul class="method">
                 <li>Twice a day (once in the morning, once in the afternoon or evening), a scheduled job saves exactly what the forecast page shows for 08:00-18:00 over the next 7 days.</li>
                 <li>Every hour it collects the actual weather reports (METARs) from Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no report of its own, so each forecast hour is checked against both airports.</li>
+                <li>Since 8 December 2026 it also logs the airfield's own Davis weather station (the one on dunkeswell.co.uk/weather) every hour. That station has no cloud or visibility sensor, so it only checks wind, gusts and rain: its jump call means "no wind, gust or rain problem", and it is compared with RichBot's wind and rain call only. Gusts show only when the day's top gust happened in the last hour, and rain means the day's rain total went up since the previous reading. Its cloudbase is a rough estimate from the temperature and dew point (about 400 ft per °C), shown for reference and not scored. The headline figures still use the two airports only.</li>
                 <li>Airport cloud heights are converted to feet above Dunkeswell (833 ft). "Cloudbase" compares RichBot's base with the airport's lowest layer of scattered cloud or more (3+ oktas).</li>
                 <li>"Jumpable" uses the page's rules: wind or gusts over 23 mph, rain, fog, visibility under 3 km, a base under 2,000 ft or very heavy cloud = not jumpable.</li>
                 <li>The day-by-day list uses the morning forecast for that day (or the closest one before it).</li>
@@ -168,7 +174,7 @@
         </details>
     </div>
 </main>
-<footer>RichBot • Forecast Accuracy • Data: aviationweather.gov METARs, Open-Meteo</footer>
+<footer>RichBot • Forecast Accuracy • Data: aviationweather.gov METARs, Dunkeswell Davis station via WeatherLink, Open-Meteo</footer>
 
 <script>
     const RAW = 'https://raw.githubusercontent.com/NoMhawk/RichieTaylor/forecast-data/';
@@ -176,8 +182,12 @@
     const WINDOWS = { last_7_days: '7 days', last_30_days: '30 days', all_time: 'All time' };
     const LEADS = { same_day: 'Same day', next_day: 'Next day', day_2: '2 days ahead', day_3_plus: '3+ days ahead' };
     const MODEL_NAMES = { ecmwf_ifs025: 'ECMWF', gfs_seamless: 'GFS', icon_seamless: 'ICON', meteofrance_seamless: 'Météo-France' };
-    const STATIONS = ['EGTE', 'EGDY'];
-    const STATION_NAMES = { EGTE: 'Exeter', EGDY: 'Yeovilton' };
+    const STATIONS = ['EGTE', 'EGDY', 'DUNK'];
+    const AIRPORTS = ['EGTE', 'EGDY'];
+    const STATION_NAMES = { EGTE: 'Exeter', EGDY: 'Yeovilton', DUNK: 'Dunkeswell' };
+    // Dunkeswell's own station only measures wind, gusts and rain, so its jump call is compared
+    // with RichBot's wind and rain call, not the full one.
+    const fcWindRainOk = r => !String(r.fc_issues || '').split('/').some(i => i === 'wind' || i === 'rain');
 
     let summary = null, dayRows = [], pairRows = [];
     let windowKey = 'last_30_days';
@@ -311,7 +321,7 @@
 
         const body = hours.map(h => {
             const s = byHour[h];
-            const any = s.EGTE || s.EGDY;
+            const any = s.EGTE || s.EGDY || s.DUNK;
             const fcJump = any.fc_jumpable === '1';
             const stationCells = (fn) => STATIONS.map(st => s[st] ? fn(s[st]) : '<td class="muted">-</td>').join('');
             return `<tr>
@@ -319,19 +329,23 @@
                 <td class="grp fc">${windRound(any.fc_ws)}<span class="muted small"> g${windRound(any.fc_wg)}</span></td>
                 ${stationCells(r => `<td>${windRound(r.ob_ws)}${r.ob_wg ? `<span class="muted small"> g${windRound(r.ob_wg)}</span>` : ''}</td>`)}
                 <td class="grp fc">${baseTxt(any.fc_base_state, num(any.fc_base_ft))}${any.fc_base_est === '1' ? '<span class="muted small"> est</span>' : ''}</td>
-                ${stationCells(r => `<td>${obBase(num(r.ob_base_ft))}</td>`)}
+                ${stationCells(r => r.station === 'DUNK'
+                    ? `<td class="muted">${num(r.ob_base_est_ft) === null ? '-' : `~${ft(num(r.ob_base_est_ft))}<span class="small"> est</span>`}</td>`
+                    : `<td>${obBase(num(r.ob_base_ft))}</td>`)}
                 <td class="grp fc">${num(any.fc_cloud)}%</td>
-                ${stationCells(r => `<td>${num(r.ob_cloud)}%</td>`)}
+                ${stationCells(r => num(r.ob_cloud) === null ? '<td class="muted">-</td>' : `<td>${num(r.ob_cloud)}%</td>`)}
                 <td class="grp">${call(fcJump)}</td>
-                ${stationCells(r => `<td>${call(r.ob_jumpable === '1')} ${markFor(fcJump, r.ob_jumpable === '1')}</td>`)}
+                ${stationCells(r => r.station === 'DUNK'
+                    ? `<td title="Wind, gusts and rain only">${call(r.ob_jumpable === '1')} ${markFor(fcWindRainOk(r), r.ob_jumpable === '1')}</td>`
+                    : `<td>${call(r.ob_jumpable === '1')} ${markFor(fcJump, r.ob_jumpable === '1')}</td>`)}
             </tr>`;
         }).join('');
 
-        const grpHead = label => `<th class="grp">RichBot</th><th>Exeter</th><th>Yeovilton</th>`;
+        const grpHead = label => `<th class="grp">RichBot</th><th>Exeter</th><th>Yeovilton</th><th title="Airfield station: wind, gusts and rain only">Dunks</th>`;
         return `<div class="table-wrapper"><table class="hours">
             <thead>
-                <tr><th></th><th class="grp" colspan="3">Wind (${WU})</th><th class="grp" colspan="3">Cloudbase (ft above Dunkeswell)</th>
-                    <th class="grp" colspan="3">Cloud %</th><th class="grp" colspan="3">Jump call</th></tr>
+                <tr><th></th><th class="grp" colspan="4">Wind (${WU})</th><th class="grp" colspan="4">Cloudbase (ft above Dunkeswell)</th>
+                    <th class="grp" colspan="4">Cloud %</th><th class="grp" colspan="4">Jump call</th></tr>
                 <tr><th>Time</th>${grpHead()}${grpHead()}${grpHead()}${grpHead()}</tr>
             </thead><tbody>${body}</tbody></table></div>`;
     }
@@ -348,7 +362,7 @@
             const rows = dayRows.filter(r => r.date === date && (!issued || r.issued === issued));
             const use = rows.length ? rows : dayRows.filter(r => r.date === date);
             const fc = num(use[0].fc_likelihood);
-            const obs = use.map(r => num(r.ob_pct)).filter(v => v !== null);
+            const obs = use.filter(r => AIRPORTS.includes(r.station)).map(r => num(r.ob_pct)).filter(v => v !== null);
             const ob = obs.length ? Math.round(obs.reduce((a, b) => a + b, 0) / obs.length) : null;
             const diff = ob === null ? null : fc - ob;
             let verdict = pill('none', 'No data');
@@ -360,7 +374,7 @@
             const d = new Date(date + 'T12:00:00');
             const dayName = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
             const when = issued ? new Date(issued).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-            const perStation = use.map(r => `${STATION_NAMES[r.station] || r.station} ${r.ob_pct}%`).join(', ');
+            const perStation = use.map(r => `${STATION_NAMES[r.station] || r.station} ${r.ob_pct}%${r.station === 'DUNK' ? ' (wind and rain only)' : ''}`).join(', ');
             return `<details class="day"${idx === 0 ? ' open' : ''}>
                 <summary>
                     <div><div class="day-date">${dayName}</div><div class="day-num">${esc(use[0].revision)}</div></div>
@@ -401,7 +415,8 @@
     function renderTables(w) {
         const o = w.overall;
         const leadRows = Object.entries(LEADS).map(([k, n]) => w.by_lead[k] && w.by_lead[k].hours ? simpleRow(n, w.by_lead[k]) : '').join('');
-        const stationRows = Object.entries(w.by_station).map(([k, s]) => s.hours ? simpleRow(`${summary.stations[k]}`, s) : '').join('');
+        const stationRows = STATIONS.filter(k => w.by_station[k]).map(k => [k, w.by_station[k]])
+            .map(([k, s]) => s.hours ? simpleRow(`${summary.stations[k] || STATION_NAMES[k]}`, s) : '').join('');
 
         const models = Object.entries(o.models_wind_mph).filter(([, s]) => s.n)
             .map(([k, s]) => ({ name: MODEL_NAMES[k] || k, s }));
@@ -427,8 +442,8 @@
             <div class="table-wrapper"><table><thead>${simpleHead}</thead><tbody>${leadRows}</tbody></table></div>
         </div>
         <div class="panel">
-            <h2><i class="fa-solid fa-tower-broadcast"></i>By airport</h2>
-            <p class="sub">Exeter is lower and nearer the coast; Yeovilton is further east. Dunkeswell is often somewhere between.</p>
+            <h2><i class="fa-solid fa-tower-broadcast"></i>By weather station</h2>
+            <p class="sub">Exeter is lower and nearer the coast; Yeovilton is further east. Dunkeswell is the airfield's own station: it checks wind, gusts and rain only, so its jump calls are against RichBot's wind and rain call, and it has no cloudbase to compare.</p>
             <div class="table-wrapper"><table><thead>${simpleHead}</thead><tbody>${stationRows}</tbody></table></div>
         </div>
         <div class="panel">

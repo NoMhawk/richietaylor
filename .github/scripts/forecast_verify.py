@@ -3,13 +3,18 @@
 
 Checks what the RichBot forecast page (richietaylor.net/forecast/) predicted against
 what actually happened at the nearest airports with weather reports (METARs):
-Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no METAR of its own.
+Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no METAR of its own, but the
+airfield has a Davis Vantage Pro2 station on site, published through WeatherLink. Its
+public feed is logged every run as a third check (station "DUNK"), for wind, gusts and
+rain only: it has no cloud or visibility sensor.
 
 Run by .github/workflows/forecast-verify.yml every hour. Each run:
   1. Snapshot  - twice a day (a morning and an afternoon/evening slot), opens the live
                  page in a headless browser and saves window.richbotSnapshot()
                  (exactly what staff see). The first run in each slot takes it.
-  2. Observe   - downloads the last 30 hours of METARs for both airports.
+  2. Observe   - downloads the last 30 hours of METARs for both airports, and the
+                 current Dunkeswell station reading (the feed has no history, so
+                 only runs that happen are logged).
   3. Pair      - matches every forecast hour that is now in the past with the
                  nearest METAR (within 30 min), per airport. Hours after the local
                  sunset hour are marked daylight=0 and left out of the statistics.
@@ -32,7 +37,14 @@ from statistics import mean, median
 from zoneinfo import ZoneInfo
 
 PAGE_URL = "https://richietaylor.net/forecast/"
-STATIONS = {"EGTE": "Exeter", "EGDY": "Yeovilton"}
+STATIONS = {"EGTE": "Exeter", "EGDY": "Yeovilton"}          # METAR airports (also used by jumpable_days.py)
+# Dunkeswell's own Davis station. The public WeatherLink embed feed (undocumented, no login)
+# behind https://www.dunkeswell.co.uk/weather. Current reading only, no history.
+DUNK = "DUNK"
+DUNK_FEED = "https://www.weatherlink.com/embeddablePage/getData/14d0f62d866a442d8b14b97a2aa75356"
+DUNK_MAX_AGE_MIN = 30           # ignore the reading if the station has not reported for this long
+DUNK_RAIN_GAP_MIN = 120         # rain = daily total went up since a reading no more than this old
+CHECK_STATIONS = {**STATIONS, DUNK: "Dunkeswell"}
 AIRFIELD_ELEV_FT = 833          # Dunkeswell, 254 m
 LOCAL_TZ = ZoneInfo("Europe/London")
 # Snapshot slots: (file label hour, first UTC hour, last UTC hour). GitHub's scheduler
@@ -63,6 +75,7 @@ PAIR_FIELDS = [
     "fc_base_state", "fc_base_ft", "fc_base_est", "ob_base_ft", "ob_ceiling_ft", "ob_lowest_ft",
     "fc_cloud", "ob_cloud", "fc_rain_prob", "ob_rain", "fc_vis", "ob_vis", "fc_fog", "ob_fog",
     "fc_score", "fc_issues", "ob_issues", "fc_jumpable", "ob_jumpable", "ob_raw", "daylight",
+    "ob_base_est_ft",
 ] + [f"m_{m}_{f}" for m in MODELS for f in ("ws", "wg")]
 DAY_FIELDS = ["issued", "revision", "date", "lead_days", "station", "fc_likelihood", "ob_pct", "ob_hours"]
 
@@ -252,8 +265,104 @@ def collect_observations(data_dir):
     print(f"observe: {added} new reports")
 
 
+def dew_point_c(temp_c, rh):
+    """Magnus formula."""
+    a, b = 17.62, 243.12
+    g = math.log(max(rh, 1) / 100) + a * temp_c / (b + temp_c)
+    return b * g / (a - g)
+
+
+def parse_dunkeswell(d, previous=None):
+    """One reading from the WeatherLink embed feed -> the same shape as parse_metar().
+
+    Measured directly: wind (current), gusts (only when the day's top gust happened in the
+    last hour - the feed has no current gust), rain (the day's total went up since the
+    previous logged reading). No cloud or visibility sensor: cloud fields stay empty and the
+    jump call uses wind, gusts and rain only. base_est is a rough cloudbase from the
+    temperature / dew point spread (about 400 ft per degree C), logged for reference only.
+    """
+    def f(k):
+        v = d.get(k)
+        try:
+            return None if v in (None, "", "--") else float(str(v).replace(",", ""))
+        except ValueError:
+            return None
+
+    t = datetime.fromtimestamp(d["lastReceived"] / 1000, timezone.utc)
+    to_kt = {"knots": 1.0, "mph": 1 / 1.15078, "km/h": 1 / 1.852, "m/s": 1.94384}.get(d.get("windUnits"), 1.0)
+    kt = lambda v: None if v is None else v * to_kt
+    temp = f("temperature")
+    if temp is not None and "F" in (d.get("tempUnits") or ""):
+        temp = (temp - 32) * 5 / 9
+    rh = f("humidity")
+    rain_total = f("rain")
+    if rain_total is not None and d.get("rainUnits") == "in":
+        rain_total *= 25.4
+
+    ws = kt_to_mph(kt(f("wind")))
+    wg = None
+    gust_at = d.get("gustAt")
+    if gust_at and f("gust") is not None:
+        gust_t = datetime.fromtimestamp(gust_at / 1000, timezone.utc)
+        if timedelta(0) <= t - gust_t <= timedelta(minutes=60):
+            wg = kt_to_mph(kt(f("gust")))
+    wdir = d.get("windDirection")
+    wdir = wdir if isinstance(wdir, (int, float)) else None
+
+    rain = False
+    if previous and rain_total is not None and previous.get("rain_mm") is not None:
+        prev_t = datetime.strptime(previous["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+        same_day = prev_t.astimezone(LOCAL_TZ).date() == t.astimezone(LOCAL_TZ).date()
+        if same_day and timedelta(0) < t - prev_t <= timedelta(minutes=DUNK_RAIN_GAP_MIN):
+            rain = rain_total > previous["rain_mm"] + 0.05
+
+    dew = base_est = None
+    if temp is not None and rh:
+        dew = dew_point_c(temp, rh)
+        base_est = max(0, round((temp - dew) * 400 / 100) * 100)
+
+    issues = []
+    if (ws or 0) > OPS_WIND_MPH or (wg or 0) > OPS_WIND_MPH:
+        issues.append("wind")
+    if rain:
+        issues.append("rain")
+
+    raw = (f"{d.get('wind')}{d.get('windUnits', '')} {wdir} gust {d.get('gust')} "
+           f"T{d.get('temperature')} RH{d.get('humidity')} rain {d.get('rain')} QNH {d.get('barometer')}")
+    return {
+        "station": DUNK, "time": t.strftime("%Y-%m-%dT%H:%MZ"),
+        "ws": ws, "wg": wg, "dir": wdir, "vis": None,
+        "base": None, "ceiling": None, "lowest": None, "cloud": None, "base_est": base_est,
+        "rain": rain, "fog": False, "issues": issues, "raw": raw,
+        "temp_c": None if temp is None else round(temp, 1), "rh": rh,
+        "dew_c": None if dew is None else round(dew, 1), "rain_mm": rain_total,
+        "pressure_hpa": f("barometer"),
+    }
+
+
+def collect_dunkeswell(data_dir, now):
+    d = http_json(DUNK_FEED)
+    t = datetime.fromtimestamp(d["lastReceived"] / 1000, timezone.utc)
+    age = (now - t).total_seconds() / 60
+    if age > DUNK_MAX_AGE_MIN:
+        print(f"dunkeswell: station last reported {age:.0f} min ago, not logged")
+        return
+    previous = None
+    for day in sorted({t.strftime("%Y-%m-%d"), (t - timedelta(days=1)).strftime("%Y-%m-%d")}):
+        for ob in read_json(data_dir / "observations" / f"{day}.json", {}).get(DUNK, {}).values():
+            if ob["time"] < t.strftime("%Y-%m-%dT%H:%MZ") and (previous is None or ob["time"] > previous["time"]):
+                previous = ob
+    ob = parse_dunkeswell(d, previous)
+    path = data_dir / "observations" / f"{ob['time'][:10]}.json"
+    store = read_json(path, {})
+    new = ob["time"] not in store.get(DUNK, {})
+    store.setdefault(DUNK, {})[ob["time"]] = ob
+    write_json(path, store)
+    print(f"dunkeswell: {'logged' if new else 'updated'} {ob['time']} - {ob['raw']}")
+
+
 def load_observations(data_dir):
-    obs = {s: [] for s in STATIONS}
+    obs = {s: [] for s in CHECK_STATIONS}
     for path in sorted((data_dir / "observations").glob("*.json")):
         for station, reports in read_json(path, {}).items():
             for ob in reports.values():
@@ -309,7 +418,7 @@ def build_pairs(data_dir, now):
             valid_utc = local_to_utc(h["t"])
             if valid_utc > now - timedelta(minutes=40) or valid_utc < issued_dt:
                 continue   # not happened yet, or already past when the forecast was taken
-            for station in STATIONS:
+            for station in CHECK_STATIONS:
                 key = (issued, h["t"], station)
                 if key in existing:
                     continue
@@ -329,7 +438,7 @@ def build_pairs(data_dir, now):
                     "fc_vis": h["vis"], "ob_vis": ob["vis"], "fc_fog": int(bool(h["fog"])), "ob_fog": int(ob["fog"]),
                     "fc_score": h["score"], "fc_issues": "/".join(h["issues"]), "ob_issues": "/".join(ob["issues"]),
                     "fc_jumpable": int(h["score"] > 0), "ob_jumpable": int(not ob["issues"]),
-                    "ob_raw": ob["raw"],
+                    "ob_raw": ob["raw"], "ob_base_est_ft": ob.get("base_est"),
                 }
                 for m in MODELS:
                     mv = (h.get("models") or {}).get(m)
@@ -345,7 +454,7 @@ def build_pairs(data_dir, now):
             date = day["date"]
             if date >= today_local or date not in sunset:
                 continue
-            for station in STATIONS:
+            for station in CHECK_STATIONS:
                 key = (issued, date, station)
                 if key in days_existing:
                     continue
@@ -405,12 +514,19 @@ def verdict_stats(pairs):
             "said_yes_but_no": said_yes_wasnt, "said_no_but_yes": said_no_was}
 
 
+def fc_jump_call(r):
+    """RichBot's jump call for this row. Dunkeswell's station only sees wind, gusts and rain,
+    so there the forecast counts as "jumpable" when it had no wind or rain problem."""
+    if r["station"] == DUNK:
+        return not ({"wind", "rain"} & set(str(r.get("fc_issues") or "").split("/")))
+    return r["fc_jumpable"] == "1" or r["fc_jumpable"] == 1
+
+
 def summarise_rows(rows):
     f = lambda r, k: num(r.get(k))
     s = {
         "hours": len(rows),
-        "jumpable": verdict_stats([(r["fc_jumpable"] == "1" or r["fc_jumpable"] == 1,
-                                    r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in rows]),
+        "jumpable": verdict_stats([(fc_jump_call(r), r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in rows]),
         "wind_mph": err_stats([(f(r, "fc_ws"), f(r, "ob_ws")) for r in rows]),
         "gust_mph_when_reported": err_stats([(f(r, "fc_wg"), f(r, "ob_wg")) for r in rows]),
         "wind_dir_deg_mae": None,
@@ -419,7 +535,8 @@ def summarise_rows(rows):
                                    if r["fc_base_state"] == "ft" and r.get("ob_base_ft") not in ("", None)], digits=0),
         "low_base_under_2000": verdict_stats([
             (r["fc_base_state"] == "ft" and (f(r, "fc_base_ft") or 9e9) < LOW_BASE_FT,
-             r.get("ob_ceiling_ft") not in ("", None) and f(r, "ob_ceiling_ft") < LOW_BASE_FT) for r in rows]),
+             r.get("ob_ceiling_ft") not in ("", None) and f(r, "ob_ceiling_ft") < LOW_BASE_FT)
+            for r in rows if r["station"] != DUNK]),   # Dunkeswell's station cannot see cloud
         "cloud_pct": err_stats([(f(r, "fc_cloud"), f(r, "ob_cloud")) for r in rows], digits=0),
         "rain": verdict_stats([((f(r, "fc_rain_prob") or 0) >= RAIN_PROB_PCT, str(r["ob_rain"]) == "1") for r in rows]),
         "models_wind_mph": {m: err_stats([(f(r, f"m_{m}_ws"), f(r, "ob_ws")) for r in rows]) for m in MODELS},
@@ -451,9 +568,14 @@ def is_daylight(row):
 
 def build_summary(data_dir, now, pair_rows, day_rows):
     pair_rows = [r for r in pair_rows if is_daylight(r)]
+    # Headline figures stay on the two METAR airports, so they compare with earlier weeks and
+    # judge every rule (cloud, visibility). Dunkeswell's own station only gets a by_station row.
+    all_rows, pair_rows = pair_rows, [r for r in pair_rows if r["station"] in STATIONS]
+    all_day_rows, day_rows = day_rows, [r for r in day_rows if r["station"] in STATIONS]
     windows = {"last_7_days": 7, "last_30_days": 30, "all_time": None}
     today = now.astimezone(LOCAL_TZ).date()
-    out = {"generated": now.strftime("%Y-%m-%dT%H:%MZ"), "stations": STATIONS,
+    out = {"generated": now.strftime("%Y-%m-%dT%H:%MZ"), "stations": CHECK_STATIONS,
+           "airports": STATIONS, "wind_rain_only": [DUNK],
            "airfield_elev_ft": AIRFIELD_ELEV_FT, "rules": {
                "ops_wind_mph": OPS_WIND_MPH, "low_base_ft": LOW_BASE_FT, "poor_vis_km": POOR_VIS_KM,
                "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT},
@@ -461,12 +583,13 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()
         rows = [r for r in pair_rows if since is None or r["valid"][:10] > since]
+        station_rows = [r for r in all_rows if since is None or r["valid"][:10] > since]
         drows = [r for r in day_rows if since is None or r["date"] > since]
         w = {"overall": summarise_rows(rows), "by_lead": {}, "by_station": {}, "days": {}}
         for name, _, _ in LEAD_BUCKETS:
             w["by_lead"][name] = summarise_rows([r for r in rows if bucket_of(float(r["lead_h"])) == name])
-        for st in STATIONS:
-            w["by_station"][st] = summarise_rows([r for r in rows if r["station"] == st])
+        for st in CHECK_STATIONS:
+            w["by_station"][st] = summarise_rows([r for r in station_rows if r["station"] == st])
         w["days"]["overall"] = summarise_days(drows)
         for ld in sorted({int(r["lead_days"]) for r in drows}):
             w["days"][f"lead_{ld}_days"] = summarise_days([r for r in drows if int(r["lead_days"]) == ld])
@@ -487,7 +610,8 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     out["data_since"] = min((r["valid"] for r in pair_rows), default=None)
     out["reports"] = sorted(p.name for p in (data_dir / "reports").glob("*.md"))
     write_json(data_dir / "summary.json", out)
-    print(f"summary: written ({len(pair_rows)} hour pairs, {len(day_rows)} day pairs)")
+    print(f"summary: written ({len(pair_rows)} airport hour pairs, {len(all_rows)} with Dunkeswell; "
+          f"{len(day_rows)} airport day pairs, {len(all_day_rows)} with Dunkeswell)")
 
 
 def prune_snapshots(data_dir, now):
@@ -520,6 +644,10 @@ def main():
     except Exception as e:
         ok = False
         print(f"observe FAILED: {e}", file=sys.stderr)
+    try:
+        collect_dunkeswell(data_dir, now)
+    except Exception as e:  # an undocumented feed: log it, but never fail the run for it
+        print(f"dunkeswell: feed failed ({e})", file=sys.stderr)
     pair_rows, day_rows = build_pairs(data_dir, now)
     build_summary(data_dir, now, pair_rows, day_rows)
     prune_snapshots(data_dir, now)

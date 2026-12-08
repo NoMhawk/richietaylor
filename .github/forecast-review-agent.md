@@ -20,6 +20,11 @@ Repository: `NoMhawk/RichieTaylor`.
     `by_lead`, `by_station`, model wind errors (`models_wind_mph`), and `by_revision`.
   - `pairs/YYYY-MM.csv` - every forecast hour matched with the actual airport report (Exeter EGTE, Yeovilton EGDY).
     Rows with `daylight` = 0 are after sunset: they are left out of `summary.json`, so ignore them too.
+    Since 2026-12-08 there are also `DUNK` rows from Dunkeswell's own Davis station (on the airfield). It
+    measures wind, gusts and rain only: no cloud or visibility, and gusts only when the day's top gust was in
+    the last hour. `ob_base_est_ft` is a rough dew-point estimate, not a measurement: never tune cloudbase from it.
+    `summary.json` headline figures (`overall`, `by_lead`, `days`) use the two airports only; Dunkeswell appears
+    in `by_station`. It is the best wind check for the hilltop, so weigh its wind errors once it has 14+ days.
   - `days.csv` - each day's JUMP % against the share of daylight hours that were actually jumpable.
   - `reports/` - previous daily reports. Read the most recent ones first (at least the last 7).
 
