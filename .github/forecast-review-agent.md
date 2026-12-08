@@ -57,6 +57,11 @@ Exeter and Yeovilton are lower and more sheltered. So:
 
 ## Tuning rules - what you may change
 
+**Owner change on 2026-12-08 (v5.4):** `cloudbaseBiasFt` was set to -300 by the owner, the rain cut-off
+became 25% and estimated "clear" bases now score half. Count this as a tuning change for the 7-day rule
+(no cloudbase change before 2026-12-15), and judge any further cloudbase correction on v5.4+ pairs only,
+since older pairs were forecast without the -300 ft.
+
 Only these values in `CONFIG.tuning` in `forecast/index.html`:
 
 | Setting | Allowed range | Max change per step | When |
