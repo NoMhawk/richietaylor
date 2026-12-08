@@ -1,10 +1,16 @@
 <!-- ========================================================================= -->
-<!-- REVISION: v5.2                                                            -->
+<!-- REVISION: v5.3                                                            -->
 <!-- SYSTEM: RichBot - Skydive Southwest Flight Line Forecast                  -->
 <!-- TARGET FILE: forecast/index.html                                          -->
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v5.3 (2026-12-06)                                                         -->
+<!--   - Day cards and outlook text stop at sunset. In winter the cards' last  -->
+<!--     column is the sunset hour (e.g. 16h) instead of 17h, which was dark.  -->
+<!--   - Outlook wording ends a run that reaches the sunset hour with "until   -->
+<!--     sunset" / "to sunset" instead of "until about 5pm" after dark. Same   -->
+<!--     hours as before are scored; the JUMP % is unchanged.                  -->
 <!-- v5.2 (2026-11-26)                                                         -->
 <!--   - Renamed the "Above 15k (info)" row to "Cloud 15k+ (%)". Still greyed  -->
 <!--     out and not used for the JUMP %.                                      -->
@@ -249,7 +255,7 @@
     <!-- [SECTION: CONFIGURATION & SETTINGS BLOCK] -->
     <script>
         const CONFIG = {
-            revision: "v5.2",
+            revision: "v5.3",
             systemName: "RichBot",
             locationName: "Skydive Southwest, Dunkeswell Airfield",
             latitude: 50.880,
@@ -846,7 +852,10 @@
 
             // ---- 2. Wording helpers ----
             const fmtHour = (h) => `${((h + 11) % 12) + 1}${h >= 12 ? 'pm' : 'am'}`;
-            const fmtRange = (a, b) => `${fmtHour(a.hour)} until about ${fmtHour(b.hour + 1)}`;
+            // A run that reaches the sunset hour ends at sunset, not an hour that is already dark
+            const reachesSunset = (x) => x.hour >= sunsetHour;
+            const fmtRange = (a, b) => `${fmtHour(a.hour)} until ${reachesSunset(b) ? 'sunset' : 'about ' + fmtHour(b.hour + 1)}`;
+            const fmtTo = (a, b) => `${fmtHour(a.hour)} to ${reachesSunset(b) ? 'sunset' : fmtHour(b.hour + 1)}`;
             const issueWords = {
                 wind: 'strong winds',
                 rain: 'rain',
@@ -920,7 +929,7 @@
                 if (bestRun && bestRun.items.length >= 2) {
                     const a = bestRun.items[0];
                     const b = bestRun.items[bestRun.items.length - 1];
-                    lines.push(`Best window is roughly ${fmtHour(a.hour)} to ${fmtHour(b.hour + 1)}, with ${describeWind(bestRun.items)}.`);
+                    lines.push(`Best window is roughly ${fmtTo(a, b)}, with ${describeWind(bestRun.items)}.`);
                 } else if (bestRun) {
                     lines.push(`Only a brief gap around ${fmtHour(bestRun.items[0].hour)}.`);
                 } else {
@@ -947,7 +956,7 @@
                 } else if (bestAff.length === 1) {
                     lines.push(`AFF students: only around ${fmtHour(bestAff[0].hour)}.`);
                 } else {
-                    lines.push(`AFF students: roughly ${fmtHour(bestAff[0].hour)} to ${fmtHour(bestAff[bestAff.length - 1].hour + 1)}.`);
+                    lines.push(`AFF students: roughly ${fmtTo(bestAff[0], bestAff[bestAff.length - 1])}.`);
                 }
             }
 
@@ -1001,7 +1010,7 @@
             container.innerHTML = '';
             const daily = globalWeatherData.daily;
             const hourly = globalWeatherData.hourly;
-            const hoursInterval = [8, 11, 14, 17];
+            const hoursInterval = [8, 11, 14, 17];   // last column moves back to the sunset hour in winter
 
             for (let i = 0; i < Math.min(7, daily.time.length); i++) {
                 const dateObj = new Date(daily.time[i]);
@@ -1009,6 +1018,8 @@
                 const dateStr = dateObj.toISOString().split('T')[0];
                 
                 const metrics = calculateDayMetrics(i, hourly);
+                const sunsetHour = daily.sunset && daily.sunset[i] ? new Date(daily.sunset[i]).getHours() : 18;
+                const cardHours = hoursInterval.map(h => Math.min(h, sunsetHour));
                 const diagnosisText = generateTimedOutlookSummary(i, hourly);
                 const isActive = i === selectedDayIndex ? ' active' : '';
                 
@@ -1031,7 +1042,7 @@
                 let tempRow = `<div class="wf-row"><span class="wf-label">TEMP</span>`;
                 let pressRow = `<div class="wf-row"><span class="wf-label">PRESS</span>`;
 
-                hoursInterval.forEach(hTarget => {
+                cardHours.forEach(hTarget => {
                     const targetStr = `${dateStr}T${String(hTarget).padStart(2, '0')}:00`;
                     let idx = hourly.time.findIndex(t => t.startsWith(targetStr));
                     if (idx === -1) idx = hourly.time.findIndex(t => t.startsWith(dateStr));
