@@ -1,12 +1,17 @@
 <!-- ========================================================================= -->
 <!-- RichBot - Forecast Accuracy                                               -->
-<!-- REVISION: v2.2                                                            -->
+<!-- REVISION: v2.3                                                            -->
 <!-- TARGET FILE: forecast/accuracy/index.html                                 -->
 <!-- Reads summary.json, days.csv and pairs/YYYY-MM.csv from the forecast-data -->
 <!-- branch, written hourly by .github/workflows/forecast-verify.yml.         -->
 <!-- BACKUPS: previous versions are kept in forecast/accuracy/revisions/       -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v2.3 (2026-12-08)                                                         -->
+<!--   - "Live at Dunkeswell" panel at the top: latest station reading (wind,  -->
+<!--     gusts and rain in the last hour, estimated base) and today's list.    -->
+<!--     Read from dunkeswell/ on forecast-data, logged every 10 minutes by    -->
+<!--     .github/workflows/dunkeswell-logger.yml. Refreshes every 5 minutes.   -->
 <!-- v2.2 (2026-12-08)                                                         -->
 <!--   - Dunkeswell's own Davis station (dunkeswell.co.uk/weather) added as a  -->
 <!--     third column beside Exeter and Yeovilton, logged hourly. It checks    -->
@@ -155,6 +160,7 @@
         <div class="toggle" id="toggle" role="group" aria-label="Time range"></div>
     </div>
 
+    <div id="live" style="margin-bottom:1.25rem;"></div>
     <div id="content"></div>
 
     <div class="panel">
@@ -163,7 +169,7 @@
             <ul class="method">
                 <li>Twice a day (once in the morning, once in the afternoon or evening), a scheduled job saves exactly what the forecast page shows for 08:00-18:00 over the next 7 days.</li>
                 <li>Every hour it collects the actual weather reports (METARs) from Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no report of its own, so each forecast hour is checked against both airports.</li>
-                <li>Since 8 December 2026 it also logs the airfield's own Davis weather station (the one on dunkeswell.co.uk/weather) every hour. That station has no cloud or visibility sensor, so it only checks wind, gusts and rain: its jump call means "no wind, gust or rain problem", and it is compared with RichBot's wind and rain call only. Gusts show only when the day's top gust happened in the last hour, and rain means the day's rain total went up since the previous reading. Its cloudbase is a rough estimate from the temperature and dew point (about 400 ft per °C), shown for reference and not scored. The headline figures still use the two airports only.</li>
+                <li>Since 8 December 2026 it also logs the airfield's own Davis weather station (the one on dunkeswell.co.uk/weather) every 10 minutes. That station has no cloud or visibility sensor, so it only checks wind, gusts and rain: its jump call means "no wind, gust or rain problem", and it is compared with RichBot's wind and rain call only. Gusts show only when the day's top gust happened in the last hour, and rain means the day's rain total went up since the previous reading. Its cloudbase is a rough estimate from the temperature and dew point (about 400 ft per °C), shown for reference and not scored. The headline figures still use the two airports only.</li>
                 <li>Airport cloud heights are converted to feet above Dunkeswell (833 ft). "Cloudbase" compares RichBot's base with the airport's lowest layer of scattered cloud or more (3+ oktas).</li>
                 <li>"Jumpable" uses the page's rules: wind or gusts over 23 mph, rain, fog, visibility under 3 km, a base under 2,000 ft or very heavy cloud = not jumpable.</li>
                 <li>The day-by-day list uses the morning forecast for that day (or the closest one before it).</li>
@@ -519,7 +525,44 @@
             <span>Tuning <b>${esc(tuning)}</b></span>`;
     }
 
+    // ---------- live at Dunkeswell (airfield station, logged every 10 minutes) ----------
+    async function loadLive() {
+        const el = document.getElementById('live');
+        const day = d => d.toISOString().slice(0, 10);
+        const now = new Date();
+        const texts = await Promise.all([new Date(now - 86400000), now].map(d => fetchText(`${RAW}dunkeswell/${day(d)}.json`)));
+        const obs = texts.flatMap(t => { try { return t ? Object.values(JSON.parse(t)) : []; } catch (e) { return []; } })
+            .sort((a, b) => a.time < b.time ? 1 : -1);
+        if (!obs.length) { el.innerHTML = ''; return; }
+        const when = o => new Date(o.time.replace('Z', ':00Z'));
+        const hhmm = o => when(o).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        const o = obs[0];
+        const ageMin = Math.round((now - when(o)) / 60000);
+        const windCls = v => v === null ? 'none' : (v > 23 ? 'bad' : (v > 18 ? 'ok' : 'good'));
+        const recent = obs.filter(x => now - when(x) <= 60 * 60000);
+        const gustMax = recent.reduce((m, x) => x.wg != null && x.wg > (m ?? -1) ? x.wg : m, null);
+        const rainHour = recent.some(x => x.rain);
+        const todayRows = obs.filter(x => when(x).toDateString() === now.toDateString()).slice(0, 36);
+        const rows = todayRows.map(x => `<tr><td>${hhmm(x)}</td><td>${windRound(x.ws)}${x.wg ? `<span class="muted small"> g${windRound(x.wg)}</span>` : ''}</td>
+            <td>${x.dir ?? '-'}°</td><td>${x.temp_c ?? '-'}°</td><td>${x.dew_c ?? '-'}°</td><td>${x.rain_mm ?? '-'} mm${x.rain ? ' <span class="pill bad">rain</span>' : ''}</td>
+            <td class="muted">${x.base_est == null ? '-' : '~' + ft(x.base_est)}</td></tr>`).join('');
+        el.innerHTML = `<div class="panel">
+            <h2><i class="fa-solid fa-tower-broadcast"></i>Live at Dunkeswell</h2>
+            <p class="sub">The airfield's own weather station, read every 10 minutes. Last reading ${hhmm(o)}${ageMin > 30 ? ` <b>(${ageMin} min ago, the station or the logger may be down)</b>` : ''}. It has no cloud sensor: the base is a rough estimate from the dew point.</p>
+            <div class="tiles">
+                ${tile(windCls(o.ws), 'Wind', `${windRound(o.ws)} ${WU}`, `From ${o.dir ?? '-'}°`, 'Latest reading')}
+                ${tile(windCls(gustMax), 'Gusts, last hour', gustMax === null ? dash : `${windRound(gustMax)} ${WU}`, gustMax === null ? 'No new top gust' : '', 'Only when the day\'s top gust was in the last hour')}
+                ${tile(rainHour ? 'bad' : 'good', 'Rain, last hour', rainHour ? 'Yes' : 'No', `${o.rain_mm ?? '-'} mm today`, 'From the station\'s rain gauge')}
+                ${tile('none', 'Est. cloudbase', o.base_est == null ? dash : `~${ft(o.base_est)} ft`, `${o.temp_c ?? '-'}° / dew ${o.dew_c ?? '-'}°`, 'Rough guide only, not measured')}
+            </div>
+            ${rows ? `<details class="how" style="margin-top:0.9rem;"><summary><i class="fa-solid fa-list"></i>Today's readings</summary>
+                <div class="table-wrapper"><table><thead><tr><th>Time</th><th>Wind (${WU})</th><th>Dir</th><th>Temp</th><th>Dew pt</th><th>Rain today</th><th>Est. base (ft)</th></tr></thead>
+                <tbody>${rows}</tbody></table></div></details>` : ''}
+        </div>`;
+    }
+
     async function load() {
+        loadLive();
         try {
             const r = await fetch(`${RAW}summary.json?t=${Date.now()}`);
             if (!r.ok) throw new Error(r.status);
@@ -539,6 +582,7 @@
         render();
     }
     load();
+    setInterval(loadLive, 5 * 60 * 1000);   // the station is logged every 10 minutes
 </script>
 </body>
 </html>

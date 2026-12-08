@@ -25,6 +25,7 @@ Repository: `NoMhawk/RichieTaylor`.
     the last hour. `ob_base_est_ft` is a rough dew-point estimate, not a measurement: never tune cloudbase from it.
     `summary.json` headline figures (`overall`, `by_lead`, `days`) use the two airports only; Dunkeswell appears
     in `by_station`. It is the best wind check for the hilltop, so weigh its wind errors once it has 14+ days.
+  - `dunkeswell/YYYY-MM-DD.json` - raw readings from Dunkeswell's station, every 10 minutes.
   - `days.csv` - each day's JUMP % against the share of daylight hours that were actually jumpable.
   - `reports/` - previous daily reports. Read the most recent ones first (at least the last 7).
 
