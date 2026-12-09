@@ -18,7 +18,9 @@ Run by .github/workflows/jumpable-days.yml. Each run:
      the accuracy page uses) takes the report nearest the hour (within 30 min) at each
      airport. The hour counts as jumpable when every airport that reported says so.
   5. Saves, per date: daylight hours with a report ("h") and jumpable hours ("j"), plus
-     each airport's own jumpable hours. The page decides how many jumpable hours make a
+     each airport's own jumpable hours ("s") and hours it reported ("r"), and how many hours
+     each problem (wind, rain, fog, vis, lowbase, cloud) was reported at either airport ("x").
+     Past years: run with --year (and --recount to redo days saved before "r"/"x" existed). The page decides how many jumpable hours make a
      jumpable day (default 3), so that rule can change without re-downloading anything.
 
 All data lives on the `forecast-data` branch (checked out into --data).
@@ -117,10 +119,11 @@ def to_metar(row):
 def count_day(d, reports):
     """reports: {station: {utc hour key 'YYYY-mm-ddTHH': [parsed reports]}}"""
     last = min(LAST_HOUR, sunset_hour(d))
-    out = {"h": 0, "j": 0, "s": {s: 0 for s in STATIONS}, "last_hour": last}
+    out = {"h": 0, "j": 0, "s": {s: 0 for s in STATIONS}, "r": {s: 0 for s in STATIONS},
+           "x": {}, "last_hour": last}
     for hh in range(FIRST_HOUR, last + 1):
         when = datetime(d.year, d.month, d.day, hh, tzinfo=LOCAL_TZ).astimezone(timezone.utc)
-        verdicts = []
+        verdicts, reasons = [], set()
         for st in STATIONS:
             best = None
             for k in (when - timedelta(hours=1), when):
@@ -132,7 +135,11 @@ def count_day(d, reports):
                 ok = not best[1]["issues"]
                 verdicts.append(ok)
                 out["s"][st] += int(ok)
+                out["r"][st] += 1
+                reasons.update(best[1]["issues"])
         if verdicts:
+            for why in reasons:     # hours each problem was reported at either airport
+                out["x"][why] = out["x"].get(why, 0) + 1
             out["h"] += 1
             out["j"] += int(all(verdicts))
     return out
@@ -152,6 +159,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="checkout of the forecast-data branch")
     ap.add_argument("--year", type=int, help="year to count (default: this year)")
+    ap.add_argument("--recount", action="store_true", help="recount every date, not just new ones")
     args = ap.parse_args()
 
     today = datetime.now(LOCAL_TZ).date()
@@ -166,7 +174,7 @@ def main():
         return 0
     want, d = [], date(year, 1, 1)
     while d <= last:
-        if d.isoformat() not in days or (last - d).days < REFRESH_DAYS:
+        if args.recount or d.isoformat() not in days or (last - d).days < REFRESH_DAYS:
             want.append(d)
         d += timedelta(days=1)
     if not want:

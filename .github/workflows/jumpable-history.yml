@@ -1,0 +1,88 @@
+name: Jumpable Days History
+
+# Back-fills jumpable-days/<year>.json on the `forecast-data` branch for past years, from
+# the Iowa Environmental Mesonet METAR archive (same counting as jumpable-days.yml).
+# Shown on https://richietaylor.net/jump/. Past years do not change, so this only needs to
+# run once, or again when the counting rules change (recount=true).
+
+on:
+  workflow_dispatch:
+    inputs:
+      first_year:
+        description: 'First year'
+        default: '2006'
+      last_year:
+        description: 'Last year (this year is fine too)'
+        default: '2026'
+      recount:
+        description: 'Recount days already saved'
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/jumpable-history.yml'
+
+concurrency:
+  group: jumpable-history
+  cancel-in-progress: false
+
+jobs:
+  years:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.y.outputs.list }}
+    steps:
+      - id: y
+        run: |
+          first="${{ inputs.first_year || '2006' }}"
+          last="${{ inputs.last_year || '2026' }}"
+          echo "list=$(python3 -c "import json;print(json.dumps(list(range($last, $first - 1, -1))))")" >> "$GITHUB_OUTPUT"
+
+  tally:
+    needs: years
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4          # be gentle with the free archive
+      matrix:
+        year: ${{ fromJSON(needs.years.outputs.list) }}
+
+    steps:
+      - name: Checkout scripts (main)
+        uses: actions/checkout@v4
+        with:
+          path: site
+          sparse-checkout: .github
+
+      - name: Checkout data (forecast-data)
+        uses: actions/checkout@v4
+        with:
+          ref: forecast-data
+          path: data
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Count jumpable days
+        run: |
+          flag=""
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.recount }}" = "true" ]; then flag="--recount"; fi
+          python site/.github/scripts/jumpable_days.py --data data --year ${{ matrix.year }} $flag
+
+      - name: Save data
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name "richbot-verify"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A jumpable-days
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -q -m "Jumpable days history ${{ matrix.year }}"
+          for i in 1 2 3 4 5 6; do git push && exit 0; git pull --rebase -q || exit 1; sleep $((5 * i)); done
+          exit 1
