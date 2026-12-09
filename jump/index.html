@@ -1,0 +1,442 @@
+<!-- ========================================================================= -->
+<!-- RichBot - Jumpable Days History                                           -->
+<!-- REVISION: v1.0 (2026-12-09)                                               -->
+<!-- TARGET FILE: jump/index.html  (https://richietaylor.net/jump/)            -->
+<!-- Reads jumpable-days/<year>.json from the forecast-data branch, written by -->
+<!-- .github/workflows/jumpable-days.yml (this year) and                       -->
+<!-- .github/workflows/jumpable-history.yml (past years).                      -->
+<!-- Display only: nothing here changes the forecast.                          -->
+<!-- ========================================================================= -->
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How often is Dunkeswell jumpable? | RichBot</title>
+    <meta name="description" content="Jumpable days at Dunkeswell, year by year and month by month, judged from Exeter and Yeovilton weather reports.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        :root {
+            --bg-primary: #f1f5f9; --bg-card: #ffffff; --border-color: #cbd5e1; --line: #e2e8f0;
+            --text-main: #0f172a; --text-body: #334155; --text-muted: #64748b; --accent-sky: #0284c7;
+            --good-fg: #166534; --bad-fg: #991b1b; --warn-bg: #fffbeb; --warn-bd: #fcd34d; --warn-fg: #78350f;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-main); line-height: 1.5; }
+        header { background: var(--bg-card); border-bottom: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .header-container { max-width: 1150px; margin: 0 auto; padding: 1rem 1.5rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+        .logo-box { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon { background: var(--accent-sky); color: white; padding: 0.6rem; border-radius: 0.75rem; font-size: 1.25rem; }
+        .logo-title { font-size: 1.125rem; font-weight: 700; }
+        .logo-sub { font-size: 0.75rem; color: var(--text-muted); }
+        .back-link { font-size: 0.8rem; font-weight: 600; color: var(--accent-sky); text-decoration: none; }
+        main { max-width: 1150px; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+        .panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 1rem; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .panel h2 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.15rem; display: flex; align-items: center; gap: 0.5rem; }
+        .panel h2 i { color: var(--accent-sky); }
+        .sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.9rem; }
+        .warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-fg); }
+        .warn h2 i { color: #d97706; }
+        .warn ul { padding-left: 1.1rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem; }
+        .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; font-size: 0.8rem; }
+        .controls label { font-weight: 600; color: var(--text-body); display: flex; gap: 0.4rem; align-items: center; }
+        .controls select { font: inherit; font-weight: 600; border: 1px solid var(--border-color); border-radius: 0.4rem; padding: 0.25rem 0.4rem; background: #f8fafc; color: var(--text-main); }
+        .seg { display: inline-flex; border: 1px solid var(--border-color); border-radius: 0.5rem; overflow: hidden; }
+        .seg button { font: inherit; font-size: 0.78rem; font-weight: 600; border: 0; background: #f8fafc; color: var(--text-body); padding: 0.35rem 0.7rem; cursor: pointer; border-right: 1px solid var(--border-color); }
+        .seg button:last-child { border-right: 0; }
+        .seg button.on { background: var(--accent-sky); color: #fff; }
+        .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.9rem; }
+        .tile { border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.9rem 1rem; background: #f8fafc; }
+        .tile.main { border-color: var(--accent-sky); background: #f0f9ff; }
+        .tile .lbl { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+        .tile .big { font-size: 2rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .tile .small { font-size: 0.78rem; color: var(--text-body); }
+        .verdict { font-size: 0.95rem; color: var(--text-body); margin-top: 1rem; }
+        .verdict p + p { margin-top: 0.5rem; }
+        .scroll { overflow-x: auto; }
+        table.grid { border-collapse: separate; border-spacing: 2px; font-size: 0.72rem; width: 100%; font-variant-numeric: tabular-nums; }
+        table.grid th { font-weight: 600; color: var(--text-muted); padding: 0.25rem 0.3rem; text-align: center; white-space: nowrap; }
+        table.grid th.row { text-align: left; color: var(--text-main); }
+        table.grid td { text-align: center; padding: 0.32rem 0.2rem; border-radius: 4px; min-width: 2.4rem; }
+        table.grid td.tot, table.grid th.tot { font-weight: 700; }
+        table.grid tr.avg th, table.grid tr.avg td { border-top: 2px solid var(--border-color); font-weight: 700; }
+        table.grid td.na { color: #94a3b8; background: #f8fafc; }
+        table.grid tr.sel th.row { color: var(--accent-sky); }
+        table.grid tbody tr { cursor: pointer; }
+        .legend { display: flex; align-items: center; gap: 0.3rem; font-size: 0.7rem; color: var(--text-muted); margin-top: 0.5rem; flex-wrap: wrap; }
+        .legend .sw { width: 1.4rem; height: 0.8rem; border-radius: 3px; display: inline-block; }
+        .two { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+        @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+        .bars { display: flex; flex-direction: column; gap: 0.4rem; }
+        .bar-row { display: grid; grid-template-columns: 5.5rem 1fr 6.5rem; gap: 0.6rem; align-items: center; font-size: 0.78rem; }
+        .bar-track { height: 0.9rem; background: #f1f5f9; border-radius: 4px; position: relative; overflow: hidden; }
+        .bar-fill { height: 100%; background: #10b981; border-radius: 0 4px 4px 0; }
+        .bar-fill.red { background: #f87171; }
+        .bar-half { position: absolute; left: 50%; top: -2px; bottom: -2px; border-left: 2px dashed #64748b; }
+        .bar-val { font-variant-numeric: tabular-nums; color: var(--text-body); text-align: right; }
+        .cal-head { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; font-size: 0.8rem; }
+        .cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+        .cal-m h3 { font-size: 0.78rem; font-weight: 700; margin-bottom: 0.25rem; }
+        .cal-m h3 small { font-weight: 500; color: var(--text-muted); }
+        .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; font-size: 0.62rem; }
+        .cal-g .dn { text-align: center; color: var(--text-muted); font-weight: 600; }
+        .cal-g .d { aspect-ratio: 1.25; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; cursor: default; }
+        .cal-g .d.we { outline: 1px solid #94a3b8; outline-offset: -1px; }
+        .cal-g .d.none { background: #f8fafc; color: #cbd5e1; }
+        .day-info { margin-top: 0.8rem; font-size: 0.8rem; min-height: 1.3rem; color: var(--text-body); }
+        table.list { border-collapse: collapse; width: 100%; font-size: 0.8rem; }
+        table.list th, table.list td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+        table.list th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+        table.list td.n { text-align: right; font-variant-numeric: tabular-nums; }
+        .method { font-size: 0.8rem; color: var(--text-body); padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; }
+        details summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; }
+        #status { font-size: 0.85rem; color: var(--text-muted); }
+        footer { text-align: center; font-size: 0.75rem; color: var(--text-muted); padding: 1.5rem; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-container">
+        <div class="logo-box">
+            <div class="logo-icon"><i class="fa-solid fa-parachute-box"></i></div>
+            <div>
+                <div class="logo-title">How often is Dunkeswell jumpable?</div>
+                <div class="logo-sub">Years of airport weather reports, scored hour by hour with RichBot's rules</div>
+            </div>
+        </div>
+        <a class="back-link" href="/forecast/"><i class="fa-solid fa-arrow-left"></i> RichBot forecast</a>
+    </div>
+</header>
+
+<main>
+    <div class="panel warn">
+        <h2><i class="fa-solid fa-triangle-exclamation"></i>Read this first: what these numbers are, and are not</h2>
+        <ul>
+            <li><b>This is not Dunkeswell's weather.</b> Dunkeswell keeps no long-term weather record, so everything here comes from the official reports at <b>Exeter</b> (EGTE, 12 miles south-west) and <b>Yeovilton</b> (EGDY, 25 miles east).</li>
+            <li><b>Dunkeswell is about 800 ft higher</b> (833 ft against roughly 100 ft at the airports) and sits on an exposed ridge. Up there it is usually windier, cloud is lower relative to the ground, and hill fog is more common. Cloud heights are converted to feet above Dunkeswell, but nothing corrects the wind or hill fog, so <b>the real figure at Dunkeswell is very probably lower than shown here</b>.</li>
+            <li>The <b>"Dunkeswell estimate"</b> only counts an hour when <b>both</b> airports were fine. That is stricter than either airport alone, but it is still a guess built from low-level airfields, not a measurement.</li>
+            <li>This is <b>weather only</b>. It knows nothing about aircraft, staff, bookings, demand, cold, or whether the centre was open, so it shows how often the sky allowed jumping, not how often jumping could have happened.</li>
+        </ul>
+    </div>
+
+    <div class="panel">
+        <div class="controls" id="controls">
+            <span class="seg" id="srcSeg" role="group" aria-label="Which data"></span>
+            <label>A day counts as jumpable with
+                <select id="minHours"></select>
+            </label>
+            <label>Months <select id="months">
+                <option value="all">All year</option>
+                <option value="season">Apr to Sep</option>
+                <option value="winter">Oct to Mar</option>
+            </select></label>
+            <label>Days <select id="dow">
+                <option value="all">Every day</option>
+                <option value="we">Sat and Sun only</option>
+                <option value="wd">Mon to Fri only</option>
+            </select></label>
+        </div>
+        <div id="status" style="margin-top:0.75rem">Loading years of weather reports...</div>
+    </div>
+
+    <div class="panel" id="summary" hidden></div>
+
+    <div class="panel" id="yearMonth" hidden></div>
+
+    <div class="two">
+        <div class="panel" id="weekday" hidden></div>
+        <div class="panel" id="reasons" hidden></div>
+    </div>
+
+    <div class="panel" id="calendar" hidden></div>
+
+    <div class="panel">
+        <details>
+            <summary><i class="fa-solid fa-circle-info" style="color:var(--accent-sky)"></i> How this is worked out</summary>
+            <ul class="method" style="margin-top:0.6rem">
+                <li>Every routine weather report (METAR) from Exeter and Yeovilton is downloaded from the Iowa Environmental Mesonet archive, which keeps them going back many years.</li>
+                <li>Each daylight hour from 08:00 to the sunset hour (latest 18:00, UK time) takes the report nearest the hour, within 30 minutes.</li>
+                <li>An hour is <b>not jumpable</b> if the report shows any of: wind or gusts over 23 mph, rain, showers, drizzle, snow or thunder, fog or mist, visibility under 3 km, a cloud ceiling (broken or overcast) under 2,000 ft above Dunkeswell, or overcast cloud at any height. These are the same rules as the RichBot forecast and accuracy pages.</li>
+                <li>A <b>jumpable day</b> has at least the chosen number of jumpable hours (default 3, the same as the forecast page). Change it above.</li>
+                <li><b>Exeter</b> and <b>Yeovilton</b> use each airport on its own. The <b>Dunkeswell estimate</b> counts an hour only when every airport that reported that hour was fine.</li>
+                <li>Days where an airport reported fewer than 3 daylight hours are left out for that airport (Yeovilton is a military airfield and often goes quiet at weekends and on holidays), so each percentage is out of the days that had reports. The "days" figure under each number says how many that was.</li>
+                <li>"What stopped jumping" counts daylight hours where each problem was reported at either airport. One hour can have more than one problem.</li>
+                <li>Today is counted tomorrow. Past years are counted once by a scheduled job and do not change.</li>
+            </ul>
+        </details>
+    </div>
+</main>
+<footer>RichBot • Jumpable days history • Data: Iowa Environmental Mesonet METAR archive (Exeter EGTE, Yeovilton EGDY)</footer>
+
+<script>
+(() => {
+    const RAW = 'https://raw.githubusercontent.com/NoMhawk/RichieTaylor/forecast-data/jumpable-days/';
+    const LIST = 'https://api.github.com/repos/NoMhawk/RichieTaylor/contents/jumpable-days?ref=forecast-data';
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const SOURCES = [
+        { id: 'DUNK', name: 'Dunkeswell estimate', short: 'Dunk estimate' },
+        { id: 'EGTE', name: 'Exeter', short: 'Exeter' },
+        { id: 'EGDY', name: 'Yeovilton', short: 'Yeovilton' },
+    ];
+    const REASONS = { wind: 'Wind or gusts over 23 mph', lowbase: 'Cloud ceiling under 2,000 ft', cloud: 'Overcast', rain: 'Rain, showers or drizzle', fog: 'Fog or mist', vis: 'Visibility under 3 km' };
+    const MIN_REPORTED = 3;
+
+    const state = { src: 'DUNK', minHours: parseInt(localStorage.getItem('jdMinHours'), 10) || 3, months: 'all', dow: 'all', calYear: null };
+    let ALL = [];            // [{iso, y, m, w, h, j, s, r, x}]
+
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const pct = (a, b) => b ? Math.round(100 * a / b) : null;
+    const weekdayIdx = iso => (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7;
+
+    // Red below 50%, white at 50%, green above: the question is "is it 50-50?"
+    function shade(p) {
+        if (p === null) return '#f8fafc';
+        const t = Math.max(-1, Math.min(1, (p - 50) / 40));
+        const mix = (a, b, k) => Math.round(a + (b - a) * k);
+        const [r, g, b] = t >= 0 ? [mix(255, 5, t), mix(255, 150, t), mix(255, 105, t)] : [mix(255, 220, -t), mix(255, 38, -t), mix(255, 38, -t)];
+        return `rgb(${r},${g},${b})`;
+    }
+    const ink = p => (p !== null && Math.abs(p - 50) > 26) ? '#fff' : 'var(--text-main)';
+    const cell = (p, title, extra = '') => p === null
+        ? `<td class="na ${extra}" title="${esc(title)}">-</td>`
+        : `<td class="${extra}" style="background:${shade(p)};color:${ink(p)}" title="${esc(title)}">${p}%</td>`;
+
+    // ---------------------------------------------------------------- scoring
+    // For the chosen source: null if the day has too few reports, else {ok, hours}
+    function judge(d, src) {
+        if (src === 'DUNK') return d.h >= MIN_REPORTED ? { ok: d.j >= state.minHours, hrs: d.j, of: d.h } : null;
+        const rep = d.r ? (d.r[src] || 0) : d.h;          // older days have no per-airport report count
+        if (rep < MIN_REPORTED) return null;
+        const hrs = (d.s && d.s[src]) || 0;
+        return { ok: hrs >= state.minHours, hrs, of: rep };
+    }
+    function inFilter(d) {
+        if (state.months === 'season' && (d.m < 3 || d.m > 8)) return false;
+        if (state.months === 'winter' && d.m >= 3 && d.m <= 8) return false;
+        if (state.dow === 'we' && d.w < 5) return false;
+        if (state.dow === 'wd' && d.w >= 5) return false;
+        return true;
+    }
+    function tally(days, src) {
+        let n = 0, j = 0, hrs = 0;
+        for (const d of days) { const v = judge(d, src); if (!v) continue; n++; j += v.ok; hrs += v.hrs; }
+        return { n, j, p: pct(j, n), avgHrs: n ? hrs / n : null };
+    }
+
+    // ---------------------------------------------------------------- load
+    async function listYears() {
+        try {
+            const r = await fetch(LIST);
+            if (r.ok) {
+                const ys = (await r.json()).map(f => (f.name.match(/^(\d{4})\.json$/) || [])[1]).filter(Boolean).map(Number);
+                if (ys.length) return ys.sort();
+            }
+        } catch (e) { /* fall through */ }
+        const now = new Date().getFullYear(), ys = [];
+        for (let y = 2000; y <= now; y++) ys.push(y);
+        return ys;
+    }
+    async function load() {
+        const years = await listYears();
+        const files = await Promise.all(years.map(y => fetch(`${RAW}${y}.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+        for (const f of files) {
+            if (!f || !f.days) continue;
+            for (const [iso, d] of Object.entries(f.days)) {
+                ALL.push({ iso, y: +iso.slice(0, 4), m: +iso.slice(5, 7) - 1, w: weekdayIdx(iso), ...d });
+            }
+        }
+        ALL.sort((a, b) => a.iso.localeCompare(b.iso));
+        if (!ALL.length) { document.getElementById('status').textContent = 'No data yet. The history is still being collected; try again in a little while.'; return; }
+        const yrs = [...new Set(ALL.map(d => d.y))];
+        state.calYear = yrs[yrs.length - 1];
+        document.getElementById('status').innerHTML = `${ALL.length.toLocaleString()} days of reports, ${fmtDate(ALL[0].iso)} to ${fmtDate(ALL[ALL.length - 1].iso)}.`;
+        render();
+    }
+    const fmtDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+    // ---------------------------------------------------------------- render
+    function controls() {
+        document.getElementById('srcSeg').innerHTML = SOURCES.map(s => `<button data-src="${s.id}" class="${s.id === state.src ? 'on' : ''}">${s.name}</button>`).join('');
+        document.getElementById('minHours').innerHTML = [1, 2, 3, 4, 5, 6].map(h => `<option value="${h}"${h === state.minHours ? ' selected' : ''}>${h}+ jumpable hour${h > 1 ? 's' : ''}</option>`).join('');
+    }
+    function filterWords() {
+        const m = { all: '', season: ', April to September', winter: ', October to March' }[state.months];
+        const w = { all: '', we: ', weekends only', wd: ', weekdays only' }[state.dow];
+        return `${state.minHours}+ jumpable hour${state.minHours > 1 ? 's' : ''}${m}${w}`;
+    }
+
+    function renderSummary(days) {
+        const t = Object.fromEntries(SOURCES.map(s => [s.id, tally(days, s.id)]));
+        const yrs = [...new Set(days.map(d => d.y))];
+        const full = yrs.filter(y => y < new Date().getFullYear());
+        const tiles = SOURCES.map(s => {
+            const v = t[s.id];
+            return `<div class="tile ${s.id === state.src ? 'main' : ''}">
+                <div class="lbl">${s.name}</div>
+                <div class="big" style="color:${v.p === null ? 'inherit' : v.p >= 50 ? 'var(--good-fg)' : 'var(--bad-fg)'}">${v.p === null ? '-' : v.p + '%'}</div>
+                <div class="small">${v.j.toLocaleString()} of ${v.n.toLocaleString()} days jumpable · ${v.avgHrs === null ? '-' : v.avgHrs.toFixed(1)} good hours a day on average</div>
+            </div>`;
+        }).join('');
+
+        // Year-to-year spread for the main source (full years only)
+        const yp = full.map(y => ({ y, ...tally(days.filter(d => d.y === y), state.src) })).filter(v => v.n >= 60 && v.p !== null);
+        const best = yp.slice().sort((a, b) => b.p - a.p)[0], worst = yp.slice().sort((a, b) => a.p - b.p)[0];
+        const main = t[state.src], srcName = SOURCES.find(s => s.id === state.src).name;
+        const lines = [];
+        if (main.p !== null) {
+            const gap = main.p - 50;
+            const call = Math.abs(gap) <= 4 ? 'close to <b>50-50</b>' : gap > 0 ? `<b>better than 50-50</b>` : `<b>worse than 50-50</b>`;
+            lines.push(`Using the <b>${srcName.toLowerCase()}</b>, ${main.p}% of days were jumpable (${filterWords()}): ${call}. Roughly ${Math.round(main.p / 100 * 7 * 10) / 10} days a week, or ${Math.round(main.p / 100 * 52)} weeks' worth of a single day each year.`);
+        }
+        const se = tally(days.filter(d => d.m >= 3 && d.m <= 8), state.src), wi = tally(days.filter(d => d.m < 3 || d.m > 8), state.src);
+        if (state.months === 'all' && se.p !== null && wi.p !== null) lines.push(`April to September: <b>${se.p}%</b>. October to March: <b>${wi.p}%</b>.`);
+        if (best && worst && best.y !== worst.y) lines.push(`Best full year: <b>${best.y}</b> (${best.p}%). Worst: <b>${worst.y}</b> (${worst.p}%). So one year on its own can be well off the long-run figure.`);
+        if (t.EGTE.p !== null && t.EGDY.p !== null) lines.push(`Exeter alone gives ${t.EGTE.p}%, Yeovilton alone ${t.EGDY.p}%. The Dunkeswell estimate needs both to be fine, so it is lower than either. Dunkeswell's extra height means the true figure is likely lower still.`);
+
+        const el = document.getElementById('summary');
+        el.hidden = false;
+        el.innerHTML = `<h2><i class="fa-solid fa-scale-balanced"></i>Is it 50-50?</h2>
+            <p class="sub">${yrs[0]} to ${yrs[yrs.length - 1]}${yrs[yrs.length - 1] === new Date().getFullYear() ? ' (this year so far)' : ''} · ${filterWords()}</p>
+            <div class="tiles">${tiles}</div>
+            <div class="verdict">${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
+    }
+
+    function renderYearMonth(days) {
+        const yrs = [...new Set(days.map(d => d.y))].reverse();
+        const srcName = SOURCES.find(s => s.id === state.src).name;
+        const rows = yrs.map(y => {
+            const yd = days.filter(d => d.y === y);
+            const cells = MONTHS.map((mn, m) => {
+                const v = tally(yd.filter(d => d.m === m), state.src);
+                return cell(v.n >= 5 ? v.p : null, `${mn} ${y}: ${v.j} of ${v.n} days jumpable`);
+            }).join('');
+            const yt = tally(yd, state.src);
+            const sideCells = SOURCES.filter(s => s.id !== state.src).map(s => { const v = tally(yd, s.id); return cell(v.n >= 20 ? v.p : null, `${s.name}, ${y}: ${v.j} of ${v.n} days`); }).join('');
+            return `<tr data-year="${y}" class="${y === state.calYear ? 'sel' : ''}"><th class="row">${y}</th>${cells}${cell(yt.n >= 20 ? yt.p : null, `${y}: ${yt.j} of ${yt.n} days jumpable`, 'tot')}${sideCells}</tr>`;
+        }).join('');
+        const avg = MONTHS.map((mn, m) => { const v = tally(days.filter(d => d.m === m), state.src); return cell(v.p, `${mn}, all years: ${v.j} of ${v.n} days`); }).join('');
+        const at = tally(days, state.src);
+        const sideAvg = SOURCES.filter(s => s.id !== state.src).map(s => cell(tally(days, s.id).p, s.name)).join('');
+        const others = SOURCES.filter(s => s.id !== state.src);
+        const el = document.getElementById('yearMonth');
+        el.hidden = false;
+        el.innerHTML = `<h2><i class="fa-solid fa-table-cells"></i>Year by month</h2>
+            <p class="sub">Share of days jumpable, ${srcName}. ${filterWords()}. The last columns give the year for the other two so you can compare. Click a year to see its calendar below.</p>
+            <div class="scroll"><table class="grid">
+                <thead><tr><th></th>${MONTHS.map(m => `<th>${m}</th>`).join('')}<th class="tot">Year</th>${others.map(s => `<th>${s.short}</th>`).join('')}</tr></thead>
+                <tbody>${rows}</tbody>
+                <tfoot><tr class="avg"><th class="row">All years</th>${avg}${cell(at.p, 'All years', 'tot')}${sideAvg}</tr></tfoot>
+            </table></div>
+            <div class="legend">0% <span class="sw" style="background:${shade(10)}"></span><span class="sw" style="background:${shade(30)}"></span><span class="sw" style="background:${shade(50)}"></span><span class="sw" style="background:${shade(70)}"></span><span class="sw" style="background:${shade(90)}"></span> 100% · white is 50-50 · "-" means too few days with reports</div>`;
+        el.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => { state.calYear = +tr.dataset.year; render(); document.getElementById('calendar').scrollIntoView({ behavior: 'smooth' }); }));
+    }
+
+    function renderWeekday(days) {
+        const rows = DAYS.map((dn, i) => {
+            const v = tally(days.filter(d => d.w === i), state.src);
+            return `<div class="bar-row" title="${DAY_NAMES[i]}s: ${v.j} of ${v.n} jumpable">
+                <span>${DAY_NAMES[i]}</span>
+                <div class="bar-track"><div class="bar-fill ${v.p !== null && v.p < 50 ? 'red' : ''}" style="width:${v.p || 0}%"></div><div class="bar-half"></div></div>
+                <span class="bar-val">${v.p === null ? '-' : v.p + '%'} <small>(${v.n})</small></span></div>`;
+        }).join('');
+        const el = document.getElementById('weekday');
+        el.hidden = false;
+        el.innerHTML = `<h2><i class="fa-solid fa-calendar-week"></i>By day of the week</h2>
+            <p class="sub">${SOURCES.find(s => s.id === state.src).name}. The weather does not know what day it is, so differences of a few points here are chance. Dashed line is 50%.</p>
+            <div class="bars">${rows}</div>`;
+    }
+
+    function renderReasons(days) {
+        let hours = 0;
+        const c = {}, byM = MONTHS.map(() => ({ h: 0, c: {} }));
+        for (const d of days) {
+            if (!d.x) continue;
+            hours += d.h;
+            byM[d.m].h += d.h;
+            for (const [k, v] of Object.entries(d.x)) { c[k] = (c[k] || 0) + v; byM[d.m].c[k] = (byM[d.m].c[k] || 0) + v; }
+        }
+        const el = document.getElementById('reasons');
+        el.hidden = false;
+        if (!hours) { el.innerHTML = `<h2><i class="fa-solid fa-ban"></i>What stopped jumping</h2><p class="sub">Not available for these days yet.</p>`; return; }
+        const keys = Object.keys(REASONS).sort((a, b) => (c[b] || 0) - (c[a] || 0));
+        const top = keys[0];
+        el.innerHTML = `<h2><i class="fa-solid fa-ban"></i>What stopped jumping</h2>
+            <p class="sub">Share of daylight hours where each problem was reported at Exeter or Yeovilton (${({ all: 'all year', season: 'April to September', winter: 'October to March' })[state.months]}, ${({ all: 'every day', we: 'weekends', wd: 'weekdays' })[state.dow]}). One hour can have several.</p>
+            <table class="list"><thead><tr><th>Problem</th><th style="text-align:right">Hours</th><th style="text-align:right">Worst month</th></tr></thead><tbody>
+            ${keys.map(k => {
+                const wm = byM.map((b, m) => ({ m, p: b.h ? (b.c[k] || 0) / b.h : 0 })).sort((a, b) => b.p - a.p)[0];
+                return `<tr><td>${REASONS[k]}</td><td class="n">${pct(c[k] || 0, hours)}%</td><td class="n">${MONTHS[wm.m]} (${Math.round(wm.p * 100)}%)</td></tr>`;
+            }).join('')}
+            </tbody></table>
+            <p class="sub" style="margin-top:0.7rem;margin-bottom:0">Biggest single cause: <b>${REASONS[top].toLowerCase()}</b>. Remember Dunkeswell's extra height makes wind and low cloud more of a problem there than at the airports.</p>`;
+    }
+
+    function renderCalendar() {
+        const y = state.calYear;
+        const yrs = [...new Set(ALL.map(d => d.y))];
+        const byIso = Object.fromEntries(ALL.filter(d => d.y === y).map(d => [d.iso, d]));
+        const months = MONTHS.map((mn, m) => {
+            const first = new Date(Date.UTC(y, m, 1)), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+            const lead = (first.getUTCDay() + 6) % 7;
+            let good = 0, counted = 0, cells = DAYS.map(d => `<div class="dn">${d[0]}</div>`).join('') + '<div></div>'.repeat(lead);
+            for (let day = 1; day <= n; day++) {
+                const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const d = byIso[iso], w = (lead + day - 1) % 7;
+                const v = d ? judge(d, state.src) : null;
+                if (!v) { cells += `<div class="d none ${w >= 5 ? 'we' : ''}" data-iso="${iso}">${day}</div>`; continue; }
+                counted++; good += v.ok;
+                const p = Math.round(100 * v.hrs / Math.max(1, v.of));
+                const bg = v.ok ? shade(55 + p * 0.45) : shade(Math.min(45, p * 0.45));
+                cells += `<div class="d ${w >= 5 ? 'we' : ''}" data-iso="${iso}" style="background:${bg};color:${v.ok && p > 60 ? '#fff' : 'var(--text-main)'}">${day}</div>`;
+            }
+            return `<div class="cal-m"><h3>${mn} <small>${counted ? `${good} of ${counted} jumpable` : 'no data'}</small></h3><div class="cal-g">${cells}</div></div>`;
+        }).join('');
+        const el = document.getElementById('calendar');
+        el.hidden = false;
+        el.innerHTML = `<h2><i class="fa-solid fa-calendar-days"></i>Good days and bad days</h2>
+            <div class="cal-head">
+                <label style="font-weight:600">Year <select id="calYear">${yrs.slice().reverse().map(v => `<option${v === y ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+                <span class="sub" style="margin:0">${SOURCES.find(s => s.id === state.src).name}, ${state.minHours}+ jumpable hours. Green = jumpable (darker = more good hours), red = not. Outlined = weekend. Hover or tap a day for detail.</span>
+            </div>
+            <div class="cal">${months}</div>
+            <div class="day-info" id="dayInfo"></div>`;
+        el.querySelector('#calYear').addEventListener('change', e => { state.calYear = +e.target.value; render(); });
+        el.querySelectorAll('.d').forEach(c => {
+            const show = () => {
+                const d = byIso[c.dataset.iso];
+                const info = document.getElementById('dayInfo');
+                if (!d) { info.textContent = `${fmtDate(c.dataset.iso)}: no reports.`; return; }
+                const per = SOURCES.map(s => { const v = judge(d, s.id); return `${s.short}: ${v ? `${v.hrs} of ${v.of} hours ${v.ok ? '✓' : '✗'}` : 'no reports'}`; }).join(' · ');
+                const why = d.x && Object.keys(d.x).length ? ' · Problems: ' + Object.entries(d.x).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${REASONS[k] ? REASONS[k].toLowerCase() : k} (${v}h)`).join(', ') : '';
+                info.innerHTML = `<b>${DAY_NAMES[weekdayIdx(d.iso)]} ${fmtDate(d.iso)}</b> (08:00 to ${d.last_hour}:00) · ${esc(per)}${esc(why)}`;
+            };
+            c.addEventListener('mouseenter', show);
+            c.addEventListener('click', show);
+        });
+    }
+
+    function render() {
+        controls();
+        const days = ALL.filter(inFilter);
+        renderSummary(days);
+        renderYearMonth(days);
+        renderWeekday(days);
+        renderReasons(days);
+        renderCalendar();
+    }
+
+    document.getElementById('srcSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.src = b.dataset.src; render(); });
+    document.getElementById('minHours').addEventListener('change', e => { state.minHours = +e.target.value; localStorage.setItem('jdMinHours', String(state.minHours)); render(); });
+    document.getElementById('months').addEventListener('change', e => { state.months = e.target.value; render(); });
+    document.getElementById('dow').addEventListener('change', e => { state.dow = e.target.value; render(); });
+    controls();
+    load();
+})();
+</script>
+</body>
+</html>
