@@ -4,13 +4,14 @@ name: Jumpable Days History
 # the Iowa Environmental Mesonet METAR archive (same counting as jumpable-days.yml).
 # Shown on https://richietaylor.net/jump/. Past years do not change, so this only needs to
 # run once, or again when the counting rules change (recount=true).
+# Before 2012 the archive's cloud and weather fields are mostly empty, so /jump ignores those years.
 
 on:
   workflow_dispatch:
     inputs:
       first_year:
         description: 'First year'
-        default: '2006'
+        default: '2012'
       last_year:
         description: 'Last year (this year is fine too)'
         default: '2026'
@@ -35,7 +36,7 @@ jobs:
     steps:
       - id: y
         run: |
-          first="${{ inputs.first_year || '2006' }}"
+          first="${{ inputs.first_year || '2012' }}"
           last="${{ inputs.last_year || '2026' }}"
           echo "list=$(python3 -c "import json;print(json.dumps(list(range($last, $first - 1, -1))))")" >> "$GITHUB_OUTPUT"
 

@@ -118,6 +118,7 @@
             <li><b>This is not Dunkeswell's weather.</b> Dunkeswell keeps no long-term weather record, so everything here comes from the official reports at <b>Exeter</b> (EGTE, 12 miles south-west) and <b>Yeovilton</b> (EGDY, 25 miles east).</li>
             <li><b>Dunkeswell is about 800 ft higher</b> (833 ft against roughly 100 ft at the airports) and sits on an exposed ridge. Up there it is usually windier, cloud is lower relative to the ground, and hill fog is more common. Cloud heights are converted to feet above Dunkeswell, but nothing corrects the wind or hill fog, so <b>the real figure at Dunkeswell is very probably lower than shown here</b>.</li>
             <li>The <b>"Dunkeswell estimate"</b> only counts an hour when <b>both</b> airports were fine. That is stricter than either airport alone, but it is still a guess built from low-level airfields, not a measurement.</li>
+            <li><b>The rules are generous.</b> Broken cloud (5 to 7 eighths of the sky) counts as fine if it is above 2,000 ft; only a full overcast rules an hour out. Airport reports do not say whether there are gaps at jump height. And by default a day needs only <b>3</b> good hours. Try 6+ hours below for a stricter, probably more realistic picture.</li>
             <li>This is <b>weather only</b>. It knows nothing about aircraft, staff, bookings, demand, cold, or whether the centre was open, so it shows how often the sky allowed jumping, not how often jumping could have happened.</li>
         </ul>
     </div>
@@ -164,6 +165,7 @@
                 <li><b>Exeter</b> and <b>Yeovilton</b> use each airport on its own. The <b>Dunkeswell estimate</b> counts an hour only when every airport that reported that hour was fine.</li>
                 <li>Days where an airport reported fewer than 3 daylight hours are left out for that airport (Yeovilton is a military airfield and often goes quiet at weekends and on holidays), so each percentage is out of the days that had reports. The "days" figure under each number says how many that was.</li>
                 <li>"What stopped jumping" counts daylight hours where each problem was reported at either airport. One hour can have more than one problem.</li>
+                <li>The archive goes back further, but before 2012 most reports are missing their cloud and weather details, which makes those years look almost perfect (99% jumpable). They are left out, so the history starts in January 2012.</li>
                 <li>Today is counted tomorrow. Past years are counted once by a scheduled job and do not change.</li>
             </ul>
         </details>
@@ -185,6 +187,7 @@
     ];
     const REASONS = { wind: 'Wind or gusts over 23 mph', lowbase: 'Cloud ceiling under 2,000 ft', cloud: 'Overcast', rain: 'Rain, showers or drizzle', fog: 'Fog or mist', vis: 'Visibility under 3 km' };
     const MIN_REPORTED = 3;
+    const FIRST_YEAR = 2012;     // the archive's cloud and weather fields are mostly missing before 2012, which makes those years look almost perfect
 
     const state = { src: 'DUNK', minHours: parseInt(localStorage.getItem('jdMinHours'), 10) || 3, months: 'all', dow: 'all', calYear: null };
     let ALL = [];            // [{iso, y, m, w, h, j, s, r, x}]
@@ -245,7 +248,7 @@
         const years = await listYears();
         const files = await Promise.all(years.map(y => fetch(`${RAW}${y}.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null)));
         for (const f of files) {
-            if (!f || !f.days) continue;
+            if (!f || !f.days || f.year < FIRST_YEAR) continue;
             for (const [iso, d] of Object.entries(f.days)) {
                 ALL.push({ iso, y: +iso.slice(0, 4), m: +iso.slice(5, 7) - 1, w: weekdayIdx(iso), ...d });
             }
@@ -291,7 +294,7 @@
         if (main.p !== null) {
             const gap = main.p - 50;
             const call = Math.abs(gap) <= 4 ? 'close to <b>50-50</b>' : gap > 0 ? `<b>better than 50-50</b>` : `<b>worse than 50-50</b>`;
-            lines.push(`Using the <b>${srcName.toLowerCase()}</b>, ${main.p}% of days were jumpable (${filterWords()}): ${call}. Roughly ${Math.round(main.p / 100 * 7 * 10) / 10} days a week, or ${Math.round(main.p / 100 * 52)} weeks' worth of a single day each year.`);
+            lines.push(`Using the <b>${srcName.toLowerCase()}</b>, ${main.p}% of days were jumpable (${filterWords()}): ${call}. That is roughly ${Math.round(main.p / 100 * 7 * 10) / 10} days a week, or about ${Math.round(main.p / 100 * 365)} days a year.`);
         }
         const se = tally(days.filter(d => d.m >= 3 && d.m <= 8), state.src), wi = tally(days.filter(d => d.m < 3 || d.m > 8), state.src);
         if (state.months === 'all' && se.p !== null && wi.p !== null) lines.push(`April to September: <b>${se.p}%</b>. October to March: <b>${wi.p}%</b>.`);
