@@ -294,7 +294,7 @@
         if (main.p !== null) {
             const gap = main.p - 50;
             const call = Math.abs(gap) <= 4 ? 'close to <b>50-50</b>' : gap > 0 ? `<b>better than 50-50</b>` : `<b>worse than 50-50</b>`;
-            lines.push(`Using the <b>${srcName.toLowerCase()}</b>, ${main.p}% of days were jumpable (${filterWords()}): ${call}. That is roughly ${Math.round(main.p / 100 * 7 * 10) / 10} days a week, or about ${Math.round(main.p / 100 * 365)} days a year.`);
+            lines.push(`Using the <b>${srcName}</b>, ${main.p}% of days were jumpable (${filterWords()}): ${call}. That is roughly ${Math.round(main.p / 100 * 7 * 10) / 10} days a week, or about ${Math.round(main.p / 100 * 365)} days a year.`);
         }
         const se = tally(days.filter(d => d.m >= 3 && d.m <= 8), state.src), wi = tally(days.filter(d => d.m < 3 || d.m > 8), state.src);
         if (state.months === 'all' && se.p !== null && wi.p !== null) lines.push(`April to September: <b>${se.p}%</b>. October to March: <b>${wi.p}%</b>.`);
