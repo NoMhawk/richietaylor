@@ -19,13 +19,11 @@ on:
         description: 'Recount days already saved'
         type: boolean
         default: true
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/jumpable-history.yml'
 
+# Same group as jumpable-days.yml: both write jumpable-days/<this year>.json, and running
+# them at once made one push fail with a merge conflict.
 concurrency:
-  group: jumpable-history
+  group: jumpable-days
   cancel-in-progress: false
 
 jobs:
@@ -73,7 +71,7 @@ jobs:
       - name: Count jumpable days
         run: |
           flag=""
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.recount }}" = "true" ]; then flag="--recount"; fi
+          if [ "${{ inputs.recount }}" = "true" ]; then flag="--recount"; fi
           python site/.github/scripts/jumpable_days.py --data data --year ${{ matrix.year }} $flag
 
       - name: Save data
