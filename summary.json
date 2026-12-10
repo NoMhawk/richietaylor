@@ -57,77 +57,77 @@
   },
   "v5.2": {
    "cloudbase_ft": {
-    "bias": 619,
-    "mae": 1278,
+    "bias": 607,
+    "mae": 1266,
     "median_bias": 235,
-    "n": 582
+    "n": 590
    },
    "first_valid": "2026-11-26T09:00",
-   "hours": 836,
+   "hours": 863,
    "jumpable": {
     "accuracy_pct": 67,
-    "both_no": 446,
-    "both_yes": 87,
-    "n": 794,
-    "said_no_but_yes": 96,
-    "said_yes_but_no": 165
+    "both_no": 454,
+    "both_yes": 90,
+    "n": 812,
+    "said_no_but_yes": 102,
+    "said_yes_but_no": 166
    },
-   "last_valid": "2026-12-09T16:00",
+   "last_valid": "2026-12-10T10:00",
    "wind_mph": {
-    "bias": -0.4,
-    "mae": 3.0,
-    "median_bias": 0.0,
-    "n": 836
+    "bias": -0.5,
+    "mae": 3.1,
+    "median_bias": -1.0,
+    "n": 863
    }
   },
   "v5.3": {
    "cloudbase_ft": {
-    "bias": 287,
-    "mae": 651,
+    "bias": 381,
+    "mae": 722,
     "median_bias": 435,
-    "n": 29
+    "n": 35
    },
    "first_valid": "2026-12-08T11:00",
-   "hours": 44,
+   "hours": 53,
    "jumpable": {
-    "accuracy_pct": 67,
-    "both_no": 14,
+    "accuracy_pct": 64,
+    "both_no": 17,
     "both_yes": 6,
-    "n": 30,
-    "said_no_but_yes": 10,
+    "n": 36,
+    "said_no_but_yes": 13,
     "said_yes_but_no": 0
    },
-   "last_valid": "2026-12-09T16:00",
+   "last_valid": "2026-12-10T10:00",
    "wind_mph": {
-    "bias": 0.5,
+    "bias": 0.3,
     "mae": 3.1,
     "median_bias": 1.0,
-    "n": 44
+    "n": 53
    }
   },
   "v5.4": {
    "cloudbase_ft": {
-    "bias": 151,
-    "mae": 629,
-    "median_bias": 164,
-    "n": 107
+    "bias": 87,
+    "mae": 576,
+    "median_bias": 135,
+    "n": 143
    },
    "first_valid": "2026-12-08T12:00",
-   "hours": 168,
+   "hours": 222,
    "jumpable": {
-    "accuracy_pct": 66,
-    "both_no": 70,
+    "accuracy_pct": 62,
+    "both_no": 88,
     "both_yes": 4,
-    "n": 112,
-    "said_no_but_yes": 38,
+    "n": 148,
+    "said_no_but_yes": 56,
     "said_yes_but_no": 0
    },
-   "last_valid": "2026-12-09T16:00",
+   "last_valid": "2026-12-10T10:00",
    "wind_mph": {
-    "bias": -0.1,
-    "mae": 3.4,
+    "bias": -0.3,
+    "mae": 3.3,
     "median_bias": 0.0,
-    "n": 168
+    "n": 222
    }
   }
  },
@@ -145,7 +145,7 @@
   "windBiasMph": 0
  },
  "data_since": "2026-11-25T11:00",
- "generated": "2026-12-09T22:35Z",
+ "generated": "2026-12-10T11:21Z",
  "reports": [
   "2026-11-25.md",
   "2026-11-27.md",
@@ -160,7 +160,8 @@
   "2026-12-06.md",
   "2026-12-07.md",
   "2026-12-08.md",
-  "2026-12-09.md"
+  "2026-12-09.md",
+  "2026-12-10.md"
  ],
  "rules": {
   "heavy_cloud_pct": 90,
@@ -183,105 +184,105 @@
     "day_2": {
      "cloud_pct": {
       "bias": 1,
-      "mae": 22,
+      "mae": 20,
       "median_bias": 0,
-      "n": 180
+      "n": 204
      },
      "cloudbase_ft": {
-      "bias": 265,
-      "mae": 1131,
-      "median_bias": 282,
-      "n": 162
+      "bias": 245,
+      "mae": 1054,
+      "median_bias": 200,
+      "n": 186
      },
      "gust_mph_when_reported": {
-      "bias": 1.2,
-      "mae": 2.2,
-      "median_bias": 2.0,
-      "n": 4
+      "bias": -2.6,
+      "mae": 4.4,
+      "median_bias": -4.0,
+      "n": 8
      },
-     "hours": 185,
+     "hours": 221,
      "jumpable": {
-      "accuracy_pct": 81,
-      "both_no": 141,
+      "accuracy_pct": 77,
+      "both_no": 153,
       "both_yes": 4,
-      "n": 180,
-      "said_no_but_yes": 21,
+      "n": 204,
+      "said_no_but_yes": 33,
       "said_yes_but_no": 14
      },
      "low_base_under_2000": {
-      "accuracy_pct": 63,
+      "accuracy_pct": 61,
       "both_no": 11,
-      "both_yes": 103,
-      "n": 180,
-      "said_no_but_yes": 37,
-      "said_yes_but_no": 29
+      "both_yes": 113,
+      "n": 204,
+      "said_no_but_yes": 39,
+      "said_yes_but_no": 41
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -1.2,
-       "mae": 1.8,
-       "median_bias": 0.0,
-       "n": 4
+       "bias": -5.5,
+       "mae": 5.8,
+       "median_bias": -7.5,
+       "n": 8
       },
       "gfs_seamless": {
-       "bias": 2.0,
-       "mae": 3.5,
-       "median_bias": 2.5,
-       "n": 4
+       "bias": -3.2,
+       "mae": 6.0,
+       "median_bias": -5.5,
+       "n": 8
       },
       "icon_seamless": {
-       "bias": 3.8,
-       "mae": 3.8,
-       "median_bias": 4.0,
-       "n": 4
+       "bias": -0.2,
+       "mae": 4.0,
+       "median_bias": -1.0,
+       "n": 8
       },
       "meteofrance_seamless": {
-       "bias": 1.0,
-       "mae": 2.5,
-       "median_bias": 1.5,
-       "n": 4
+       "bias": -1.6,
+       "mae": 3.4,
+       "median_bias": -3.0,
+       "n": 8
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -2.5,
-       "mae": 5.3,
+       "bias": -2.6,
+       "mae": 5.0,
        "median_bias": -3.0,
-       "n": 185
+       "n": 221
       },
       "gfs_seamless": {
-       "bias": 0.4,
+       "bias": -0.1,
        "mae": 3.0,
-       "median_bias": 1.0,
-       "n": 185
+       "median_bias": 0.0,
+       "n": 221
       },
       "icon_seamless": {
-       "bias": -1.2,
-       "mae": 3.8,
+       "bias": -1.0,
+       "mae": 3.7,
        "median_bias": 0.0,
-       "n": 185
+       "n": 221
       },
       "meteofrance_seamless": {
-       "bias": 0.8,
-       "mae": 4.1,
+       "bias": 0.9,
+       "mae": 4.0,
        "median_bias": 1.0,
-       "n": 185
+       "n": 221
       }
      },
      "rain": {
-      "accuracy_pct": 87,
-      "both_no": 66,
+      "accuracy_pct": 80,
+      "both_no": 81,
       "both_yes": 95,
-      "n": 185,
+      "n": 221,
       "said_no_but_yes": 1,
-      "said_yes_but_no": 23
+      "said_yes_but_no": 44
      },
-     "wind_dir_deg_mae": 31,
+     "wind_dir_deg_mae": 28,
      "wind_mph": {
       "bias": -0.7,
-      "mae": 3.3,
+      "mae": 3.2,
       "median_bias": -1.0,
-      "n": 185
+      "n": 221
      }
     },
     "day_3_plus": {
@@ -289,55 +290,55 @@
       "bias": -15,
       "mae": 30,
       "median_bias": -6,
-      "n": 578
+      "n": 596
      },
      "cloudbase_ft": {
-      "bias": 969,
-      "mae": 1625,
+      "bias": 940,
+      "mae": 1597,
       "median_bias": 135,
-      "n": 330
+      "n": 338
      },
      "gust_mph_when_reported": {
-      "bias": -8.7,
-      "mae": 9.3,
-      "median_bias": -10.0,
-      "n": 23
+      "bias": -9.4,
+      "mae": 9.9,
+      "median_bias": -10.5,
+      "n": 26
      },
-     "hours": 615,
+     "hours": 642,
      "jumpable": {
       "accuracy_pct": 62,
-      "both_no": 261,
-      "both_yes": 100,
-      "n": 578,
-      "said_no_but_yes": 63,
-      "said_yes_but_no": 154
+      "both_no": 269,
+      "both_yes": 103,
+      "n": 596,
+      "said_no_but_yes": 69,
+      "said_yes_but_no": 155
      },
      "low_base_under_2000": {
       "accuracy_pct": 60,
-      "both_no": 122,
-      "both_yes": 224,
-      "n": 578,
-      "said_no_but_yes": 170,
-      "said_yes_but_no": 62
+      "both_no": 128,
+      "both_yes": 229,
+      "n": 596,
+      "said_no_but_yes": 174,
+      "said_yes_but_no": 65
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -11.3,
-       "mae": 11.3,
+       "bias": -12.2,
+       "mae": 12.2,
        "median_bias": -13.0,
-       "n": 23
+       "n": 26
       },
       "gfs_seamless": {
-       "bias": -9.7,
-       "mae": 10.4,
-       "median_bias": -9.0,
-       "n": 23
+       "bias": -10.1,
+       "mae": 10.7,
+       "median_bias": -9.5,
+       "n": 26
       },
       "icon_seamless": {
-       "bias": -5.9,
-       "mae": 7.1,
+       "bias": -6.7,
+       "mae": 7.7,
        "median_bias": -8.0,
-       "n": 23
+       "n": 26
       },
       "meteofrance_seamless": {
        "bias": -4.5,
@@ -348,22 +349,22 @@
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -0.9,
+       "bias": -1.1,
        "mae": 3.8,
        "median_bias": -1.0,
-       "n": 615
+       "n": 642
       },
       "gfs_seamless": {
        "bias": -2.4,
        "mae": 4.7,
-       "median_bias": -1.0,
-       "n": 615
+       "median_bias": -2.0,
+       "n": 642
       },
       "icon_seamless": {
-       "bias": -0.5,
+       "bias": -0.6,
        "mae": 3.8,
        "median_bias": -1.0,
-       "n": 615
+       "n": 642
       },
       "meteofrance_seamless": {
        "bias": 1.8,
@@ -373,227 +374,227 @@
       }
      },
      "rain": {
-      "accuracy_pct": 84,
+      "accuracy_pct": 80,
       "both_no": 378,
       "both_yes": 136,
-      "n": 615,
+      "n": 642,
       "said_no_but_yes": 57,
-      "said_yes_but_no": 44
+      "said_yes_but_no": 71
      },
-     "wind_dir_deg_mae": 29,
+     "wind_dir_deg_mae": 28,
      "wind_mph": {
-      "bias": -1.0,
-      "mae": 3.5,
+      "bias": -1.1,
+      "mae": 3.6,
       "median_bias": -1.0,
-      "n": 615
+      "n": 642
      }
     },
     "next_day": {
      "cloud_pct": {
-      "bias": -2,
-      "mae": 25,
+      "bias": -1,
+      "mae": 24,
       "median_bias": 0,
-      "n": 262
+      "n": 274
      },
      "cloudbase_ft": {
-      "bias": 549,
-      "mae": 722,
-      "median_bias": 500,
-      "n": 242
+      "bias": 510,
+      "mae": 709,
+      "median_bias": 464,
+      "n": 254
      },
      "gust_mph_when_reported": {
-      "bias": -2.4,
-      "mae": 3.8,
+      "bias": -3.0,
+      "mae": 4.2,
       "median_bias": -4.0,
-      "n": 14
+      "n": 16
      },
-     "hours": 303,
+     "hours": 321,
      "jumpable": {
-      "accuracy_pct": 80,
-      "both_no": 201,
+      "accuracy_pct": 79,
+      "both_no": 207,
       "both_yes": 9,
-      "n": 262,
-      "said_no_but_yes": 31,
+      "n": 274,
+      "said_no_but_yes": 37,
       "said_yes_but_no": 21
      },
      "low_base_under_2000": {
-      "accuracy_pct": 74,
+      "accuracy_pct": 73,
       "both_no": 18,
-      "both_yes": 177,
-      "n": 262,
+      "both_yes": 183,
+      "n": 274,
       "said_no_but_yes": 34,
-      "said_yes_but_no": 33
+      "said_yes_but_no": 39
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -4.4,
-       "mae": 5.6,
-       "median_bias": -6.5,
-       "n": 14
+       "bias": -5.4,
+       "mae": 6.6,
+       "median_bias": -7.0,
+       "n": 16
       },
       "gfs_seamless": {
-       "bias": -1.2,
-       "mae": 3.1,
-       "median_bias": -2.5,
-       "n": 14
+       "bias": -2.0,
+       "mae": 3.6,
+       "median_bias": -3.0,
+       "n": 16
       },
       "icon_seamless": {
-       "bias": -0.6,
-       "mae": 2.4,
-       "median_bias": -1.0,
-       "n": 14
+       "bias": -1.3,
+       "mae": 2.9,
+       "median_bias": -2.0,
+       "n": 16
       },
       "meteofrance_seamless": {
-       "bias": -3.3,
-       "mae": 4.7,
-       "median_bias": -4.5,
-       "n": 14
+       "bias": -3.1,
+       "mae": 4.4,
+       "median_bias": -4.0,
+       "n": 16
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -0.9,
+       "bias": -1.1,
        "mae": 3.5,
        "median_bias": -1.0,
-       "n": 303
+       "n": 321
       },
       "gfs_seamless": {
-       "bias": -0.6,
+       "bias": -0.7,
        "mae": 3.2,
        "median_bias": 0.0,
-       "n": 303
+       "n": 321
       },
       "icon_seamless": {
-       "bias": 0.7,
-       "mae": 3.4,
+       "bias": 0.6,
+       "mae": 3.3,
        "median_bias": 1.0,
-       "n": 303
+       "n": 321
       },
       "meteofrance_seamless": {
        "bias": -0.3,
        "mae": 3.1,
        "median_bias": 0.0,
-       "n": 303
+       "n": 321
       }
      },
      "rain": {
-      "accuracy_pct": 89,
-      "both_no": 217,
+      "accuracy_pct": 86,
+      "both_no": 223,
       "both_yes": 53,
-      "n": 303,
+      "n": 321,
       "said_no_but_yes": 4,
-      "said_yes_but_no": 29
+      "said_yes_but_no": 41
      },
      "wind_dir_deg_mae": 18,
      "wind_mph": {
-      "bias": -0.3,
+      "bias": -0.4,
       "mae": 3.0,
       "median_bias": 0.0,
-      "n": 303
+      "n": 321
      }
     },
     "same_day": {
      "cloud_pct": {
-      "bias": 1,
+      "bias": 2,
       "mae": 22,
       "median_bias": 2,
-      "n": 162
+      "n": 168
      },
      "cloudbase_ft": {
-      "bias": 194,
-      "mae": 1164,
+      "bias": 200,
+      "mae": 1140,
       "median_bias": 350,
-      "n": 150
+      "n": 156
      },
      "gust_mph_when_reported": {
-      "bias": -0.7,
-      "mae": 4.0,
-      "median_bias": -3.0,
-      "n": 3
+      "bias": -2.2,
+      "mae": 4.8,
+      "median_bias": -3.5,
+      "n": 4
      },
-     "hours": 191,
+     "hours": 200,
      "jumpable": {
       "accuracy_pct": 62,
-      "both_no": 76,
+      "both_no": 79,
       "both_yes": 25,
-      "n": 162,
-      "said_no_but_yes": 40,
+      "n": 168,
+      "said_no_but_yes": 43,
       "said_yes_but_no": 21
      },
      "low_base_under_2000": {
       "accuracy_pct": 61,
-      "both_no": 37,
-      "both_yes": 62,
-      "n": 162,
-      "said_no_but_yes": 23,
-      "said_yes_but_no": 40
+      "both_no": 38,
+      "both_yes": 64,
+      "n": 168,
+      "said_no_but_yes": 24,
+      "said_yes_but_no": 42
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -1.3,
-       "mae": 5.3,
+       "bias": -4.2,
+       "mae": 7.2,
        "median_bias": -5.0,
-       "n": 3
+       "n": 4
       },
       "gfs_seamless": {
-       "bias": 1.0,
-       "mae": 3.7,
+       "bias": -0.8,
+       "mae": 4.2,
        "median_bias": -2.0,
-       "n": 3
+       "n": 4
       },
       "icon_seamless": {
-       "bias": 0.3,
-       "mae": 4.3,
-       "median_bias": -2.0,
-       "n": 3
+       "bias": -1.8,
+       "mae": 5.2,
+       "median_bias": -3.0,
+       "n": 4
       },
       "meteofrance_seamless": {
-       "bias": -2.3,
-       "mae": 3.7,
-       "median_bias": -4.0,
-       "n": 3
+       "bias": -2.2,
+       "mae": 3.2,
+       "median_bias": -3.0,
+       "n": 4
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": 0.4,
-       "mae": 2.5,
+       "bias": 0.2,
+       "mae": 2.6,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       },
       "gfs_seamless": {
        "bias": 0.8,
-       "mae": 2.6,
+       "mae": 2.7,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       },
       "icon_seamless": {
-       "bias": 1.2,
-       "mae": 2.6,
+       "bias": 1.1,
+       "mae": 2.7,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       },
       "meteofrance_seamless": {
-       "bias": 0.8,
+       "bias": 0.7,
        "mae": 2.9,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       }
      },
      "rain": {
-      "accuracy_pct": 98,
-      "both_no": 180,
+      "accuracy_pct": 97,
+      "both_no": 186,
       "both_yes": 8,
-      "n": 191,
+      "n": 200,
       "said_no_but_yes": 3,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 3
      },
-     "wind_dir_deg_mae": 23,
+     "wind_dir_deg_mae": 22,
      "wind_mph": {
-      "bias": 0.8,
-      "mae": 2.5,
+      "bias": 0.7,
+      "mae": 2.6,
       "median_bias": 1.0,
-      "n": 191
+      "n": 200
      }
     }
    },
@@ -606,89 +607,89 @@
       "n": 0
      },
      "gust_mph_when_reported": {
-      "bias": -5.6,
-      "mae": 5.6,
-      "median_bias": -4.5,
-      "n": 18
+      "bias": -6.9,
+      "mae": 6.9,
+      "median_bias": -6.0,
+      "n": 28
      },
-     "hours": 112,
+     "hours": 142,
      "jumpable": {
-      "accuracy_pct": 70,
-      "both_no": 14,
-      "both_yes": 64,
-      "n": 112,
-      "said_no_but_yes": 30,
-      "said_yes_but_no": 4
+      "accuracy_pct": 68,
+      "both_no": 30,
+      "both_yes": 66,
+      "n": 142,
+      "said_no_but_yes": 38,
+      "said_yes_but_no": 8
      },
      "low_base_under_2000": {
       "n": 0
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -7.4,
-       "mae": 7.4,
-       "median_bias": -7.0,
-       "n": 18
+       "bias": -9.6,
+       "mae": 9.6,
+       "median_bias": -9.0,
+       "n": 28
       },
       "gfs_seamless": {
-       "bias": -5.6,
-       "mae": 5.6,
-       "median_bias": -3.0,
-       "n": 18
+       "bias": -6.9,
+       "mae": 6.9,
+       "median_bias": -4.0,
+       "n": 28
       },
       "icon_seamless": {
-       "bias": -3.4,
-       "mae": 3.6,
-       "median_bias": -3.0,
-       "n": 18
+       "bias": -4.9,
+       "mae": 5.0,
+       "median_bias": -4.0,
+       "n": 28
       },
       "meteofrance_seamless": {
-       "bias": -5.4,
-       "mae": 5.4,
+       "bias": -4.8,
+       "mae": 4.8,
        "median_bias": -5.0,
-       "n": 16
+       "n": 23
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -4.1,
-       "mae": 5.1,
+       "bias": -4.9,
+       "mae": 5.7,
        "median_bias": -6.0,
-       "n": 112
+       "n": 142
       },
       "gfs_seamless": {
-       "bias": -5.1,
-       "mae": 5.9,
-       "median_bias": -6.0,
-       "n": 112
+       "bias": -5.5,
+       "mae": 6.1,
+       "median_bias": -7.0,
+       "n": 142
       },
       "icon_seamless": {
-       "bias": -2.7,
-       "mae": 3.4,
-       "median_bias": -3.0,
-       "n": 112
+       "bias": -3.2,
+       "mae": 3.8,
+       "median_bias": -3.5,
+       "n": 142
       },
       "meteofrance_seamless": {
-       "bias": -2.8,
-       "mae": 3.3,
+       "bias": -3.0,
+       "mae": 3.5,
        "median_bias": -4.0,
-       "n": 103
+       "n": 124
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 112,
+      "accuracy_pct": 85,
+      "both_no": 121,
       "both_yes": 0,
-      "n": 112,
+      "n": 142,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 21
      },
-     "wind_dir_deg_mae": 14,
+     "wind_dir_deg_mae": 12,
      "wind_mph": {
-      "bias": -3.7,
-      "mae": 4.2,
-      "median_bias": -5.0,
-      "n": 112
+      "bias": -4.2,
+      "mae": 4.6,
+      "median_bias": -5.5,
+      "n": 142
      }
     },
     "EGDY": {
@@ -696,13 +697,13 @@
       "bias": -10,
       "mae": 26,
       "median_bias": -1,
-      "n": 591
+      "n": 621
      },
      "cloudbase_ft": {
-      "bias": 558,
-      "mae": 1273,
+      "bias": 524,
+      "mae": 1229,
       "median_bias": 264,
-      "n": 435
+      "n": 460
      },
      "gust_mph_when_reported": {
       "bias": -5.0,
@@ -710,22 +711,22 @@
       "median_bias": -2.5,
       "n": 26
      },
-     "hours": 591,
+     "hours": 621,
      "jumpable": {
-      "accuracy_pct": 69,
-      "both_no": 345,
-      "both_yes": 63,
-      "n": 591,
-      "said_no_but_yes": 72,
+      "accuracy_pct": 68,
+      "both_no": 355,
+      "both_yes": 65,
+      "n": 621,
+      "said_no_but_yes": 90,
       "said_yes_but_no": 111
      },
      "low_base_under_2000": {
-      "accuracy_pct": 62,
-      "both_no": 89,
-      "both_yes": 278,
-      "n": 591,
-      "said_no_but_yes": 137,
-      "said_yes_but_no": 87
+      "accuracy_pct": 61,
+      "both_no": 94,
+      "both_yes": 286,
+      "n": 621,
+      "said_no_but_yes": 139,
+      "said_yes_but_no": 102
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
@@ -756,77 +757,77 @@
      "models_wind_mph": {
       "ecmwf_ifs025": {
        "bias": -1.3,
-       "mae": 4.0,
+       "mae": 3.9,
        "median_bias": -1.0,
-       "n": 591
+       "n": 621
       },
       "gfs_seamless": {
-       "bias": -1.4,
-       "mae": 3.8,
-       "median_bias": -1.0,
-       "n": 591
-      },
-      "icon_seamless": {
-       "bias": -0.5,
+       "bias": -1.3,
        "mae": 3.7,
        "median_bias": 0.0,
-       "n": 591
+       "n": 621
+      },
+      "icon_seamless": {
+       "bias": -0.3,
+       "mae": 3.6,
+       "median_bias": 0.0,
+       "n": 621
       },
       "meteofrance_seamless": {
-       "bias": 0.7,
+       "bias": 0.9,
        "mae": 3.8,
        "median_bias": 1.0,
-       "n": 425
+       "n": 446
       }
      },
      "rain": {
-      "accuracy_pct": 89,
-      "both_no": 369,
+      "accuracy_pct": 86,
+      "both_no": 378,
       "both_yes": 158,
-      "n": 591,
+      "n": 621,
       "said_no_but_yes": 28,
-      "said_yes_but_no": 36
+      "said_yes_but_no": 57
      },
-     "wind_dir_deg_mae": 26,
+     "wind_dir_deg_mae": 25,
      "wind_mph": {
-      "bias": -0.9,
+      "bias": -0.8,
       "mae": 3.4,
       "median_bias": -1.0,
-      "n": 591
+      "n": 621
      }
     },
     "EGTE": {
      "cloud_pct": {
       "bias": -5,
-      "mae": 27,
+      "mae": 26,
       "median_bias": 0,
-      "n": 591
+      "n": 621
      },
      "cloudbase_ft": {
-      "bias": 629,
-      "mae": 1147,
+      "bias": 597,
+      "mae": 1115,
       "median_bias": 235,
-      "n": 449
+      "n": 474
      },
      "gust_mph_when_reported": {
       "n": 0
      },
-     "hours": 591,
+     "hours": 621,
      "jumpable": {
       "accuracy_pct": 69,
-      "both_no": 334,
-      "both_yes": 75,
-      "n": 591,
-      "said_no_but_yes": 83,
-      "said_yes_but_no": 99
+      "both_no": 353,
+      "both_yes": 76,
+      "n": 621,
+      "said_no_but_yes": 92,
+      "said_yes_but_no": 100
      },
      "low_base_under_2000": {
       "accuracy_pct": 65,
-      "both_no": 99,
-      "both_yes": 288,
-      "n": 591,
-      "said_no_but_yes": 127,
-      "said_yes_but_no": 77
+      "both_no": 101,
+      "both_yes": 303,
+      "n": 621,
+      "said_no_but_yes": 132,
+      "said_yes_but_no": 85
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
@@ -844,78 +845,78 @@
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -0.0,
+       "bias": -0.1,
        "mae": 3.3,
        "median_bias": 0.0,
-       "n": 591
+       "n": 621
       },
       "gfs_seamless": {
        "bias": -0.1,
-       "mae": 3.5,
+       "mae": 3.4,
        "median_bias": 0.0,
-       "n": 591
+       "n": 621
       },
       "icon_seamless": {
        "bias": 0.8,
-       "mae": 3.4,
+       "mae": 3.3,
        "median_bias": 1.0,
-       "n": 591
+       "n": 621
       },
       "meteofrance_seamless": {
-       "bias": 1.5,
+       "bias": 1.6,
        "mae": 3.5,
        "median_bias": 1.0,
-       "n": 425
+       "n": 446
       }
      },
      "rain": {
-      "accuracy_pct": 84,
-      "both_no": 360,
+      "accuracy_pct": 81,
+      "both_no": 369,
       "both_yes": 134,
-      "n": 591,
+      "n": 621,
       "said_no_but_yes": 37,
-      "said_yes_but_no": 60
+      "said_yes_but_no": 81
      },
-     "wind_dir_deg_mae": 28,
+     "wind_dir_deg_mae": 27,
      "wind_mph": {
       "bias": 0.4,
       "mae": 2.8,
       "median_bias": 1.0,
-      "n": 591
+      "n": 621
      }
     }
    },
    "days": {
     "lead_0_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 64,
-      "both_no": 8,
+      "accuracy_pct": 69,
+      "both_no": 10,
       "both_yes": 1,
-      "n": 14,
+      "n": 16,
       "said_no_but_yes": 4,
       "said_yes_but_no": 1
      },
      "jump_pct": {
-      "bias": -15.1,
-      "mae": 33.4,
-      "median_bias": -10.5,
-      "n": 14
+      "bias": -15.9,
+      "mae": 31.9,
+      "median_bias": -17.5,
+      "n": 16
      }
     },
     "lead_1_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 90,
-      "both_no": 16,
+      "accuracy_pct": 93,
+      "both_no": 26,
       "both_yes": 2,
-      "n": 20,
+      "n": 30,
       "said_no_but_yes": 0,
       "said_yes_but_no": 2
      },
      "jump_pct": {
-      "bias": 0.7,
-      "mae": 13.3,
-      "median_bias": 0.0,
-      "n": 20
+      "bias": -6.9,
+      "mae": 16.2,
+      "median_bias": -11.0,
+      "n": 30
      }
     },
     "lead_2_days": {
@@ -936,34 +937,34 @@
     },
     "lead_3_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 67,
-      "both_no": 6,
+      "accuracy_pct": 70,
+      "both_no": 8,
       "both_yes": 6,
-      "n": 18,
+      "n": 20,
       "said_no_but_yes": 4,
       "said_yes_but_no": 2
      },
      "jump_pct": {
-      "bias": -10.9,
-      "mae": 29.8,
+      "bias": -12.1,
+      "mae": 29.1,
       "median_bias": 0.0,
-      "n": 18
+      "n": 20
      }
     },
     "lead_4_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 36,
-      "both_no": 3,
+      "accuracy_pct": 50,
+      "both_no": 7,
       "both_yes": 2,
-      "n": 14,
+      "n": 18,
       "said_no_but_yes": 1,
       "said_yes_but_no": 8
      },
      "jump_pct": {
-      "bias": 47.4,
-      "mae": 52.1,
-      "median_bias": 56.0,
-      "n": 14
+      "bias": 34.4,
+      "mae": 43.0,
+      "median_bias": 17.0,
+      "n": 18
      }
     },
     "lead_5_days": {
@@ -1000,144 +1001,144 @@
     },
     "overall": {
      "day_verdict_50pct": {
-      "accuracy_pct": 70,
-      "both_no": 67,
+      "accuracy_pct": 74,
+      "both_no": 85,
       "both_yes": 13,
-      "n": 114,
+      "n": 132,
       "said_no_but_yes": 13,
       "said_yes_but_no": 21
      },
      "jump_pct": {
-      "bias": 6.4,
-      "mae": 28.8,
+      "bias": 2.8,
+      "mae": 27.5,
       "median_bias": 0.0,
-      "n": 114
+      "n": 132
      }
     }
    },
    "dunkeswell_est_base": {
     "EGDY": {
-     "bias": -851,
-     "mae": 851,
-     "median_bias": -336,
-     "n": 13
+     "bias": -898,
+     "mae": 898,
+     "median_bias": -1036,
+     "n": 16
     },
     "EGTE": {
-     "bias": -708,
-     "mae": 708,
-     "median_bias": -215,
-     "n": 14
+     "bias": -765,
+     "mae": 765,
+     "median_bias": -365,
+     "n": 17
     },
     "forecast": {
-     "bias": -593,
-     "mae": 636,
-     "median_bias": -500,
-     "n": 14
+     "bias": -741,
+     "mae": 776,
+     "median_bias": -700,
+     "n": 17
     },
-    "hours_with_estimate": 14
+    "hours_with_estimate": 17
    },
    "overall": {
     "cloud_pct": {
-     "bias": -8,
+     "bias": -7,
      "mae": 26,
      "median_bias": -1,
-     "n": 1182
+     "n": 1242
     },
     "cloudbase_ft": {
-     "bias": 594,
-     "mae": 1209,
-     "median_bias": 264,
-     "n": 884
+     "bias": 561,
+     "mae": 1171,
+     "median_bias": 235,
+     "n": 934
     },
     "gust_mph_when_reported": {
-     "bias": -5.2,
-     "mae": 6.5,
-     "median_bias": -4.0,
-     "n": 44
+     "bias": -6.0,
+     "mae": 7.0,
+     "median_bias": -5.5,
+     "n": 54
     },
-    "hours": 1294,
+    "hours": 1384,
     "jumpable": {
-     "accuracy_pct": 69,
-     "both_no": 679,
-     "both_yes": 138,
-     "n": 1182,
-     "said_no_but_yes": 155,
-     "said_yes_but_no": 210
+     "accuracy_pct": 68,
+     "both_no": 708,
+     "both_yes": 141,
+     "n": 1242,
+     "said_no_but_yes": 182,
+     "said_yes_but_no": 211
     },
     "low_base_under_2000": {
-     "accuracy_pct": 64,
-     "both_no": 188,
-     "both_yes": 566,
-     "n": 1182,
-     "said_no_but_yes": 264,
-     "said_yes_but_no": 164
+     "accuracy_pct": 63,
+     "both_no": 195,
+     "both_yes": 589,
+     "n": 1242,
+     "said_no_but_yes": 271,
+     "said_yes_but_no": 187
     },
     "models_gust_mph_when_reported": {
      "ecmwf_ifs025": {
-      "bias": -7.5,
-      "mae": 8.2,
-      "median_bias": -7.0,
-      "n": 44
+      "bias": -8.6,
+      "mae": 9.2,
+      "median_bias": -9.0,
+      "n": 54
      },
      "gfs_seamless": {
-      "bias": -5.2,
-      "mae": 7.0,
-      "median_bias": -3.0,
-      "n": 44
+      "bias": -6.0,
+      "mae": 7.4,
+      "median_bias": -4.0,
+      "n": 54
      },
      "icon_seamless": {
-      "bias": -2.9,
-      "mae": 5.1,
-      "median_bias": -3.0,
-      "n": 44
+      "bias": -3.8,
+      "mae": 5.6,
+      "median_bias": -3.5,
+      "n": 54
      },
      "meteofrance_seamless": {
-      "bias": -2.9,
-      "mae": 4.3,
-      "median_bias": -4.0,
-      "n": 29
+      "bias": -3.0,
+      "mae": 4.1,
+      "median_bias": -3.0,
+      "n": 36
      }
     },
     "models_wind_mph": {
      "ecmwf_ifs025": {
-      "bias": -1.0,
-      "mae": 3.7,
-      "median_bias": -1.0,
-      "n": 1294
-     },
-     "gfs_seamless": {
       "bias": -1.1,
       "mae": 3.8,
+      "median_bias": -1.0,
+      "n": 1384
+     },
+     "gfs_seamless": {
+      "bias": -1.2,
+      "mae": 3.8,
       "median_bias": 0.0,
-      "n": 1294
+      "n": 1384
      },
      "icon_seamless": {
       "bias": -0.1,
       "mae": 3.5,
       "median_bias": 0.0,
-      "n": 1294
+      "n": 1384
      },
      "meteofrance_seamless": {
       "bias": 0.7,
       "mae": 3.6,
       "median_bias": 1.0,
-      "n": 953
+      "n": 1016
      }
     },
     "rain": {
-     "accuracy_pct": 88,
-     "both_no": 841,
+     "accuracy_pct": 84,
+     "both_no": 868,
      "both_yes": 292,
-     "n": 1294,
+     "n": 1384,
      "said_no_but_yes": 65,
-     "said_yes_but_no": 96
+     "said_yes_but_no": 159
     },
-    "wind_dir_deg_mae": 26,
+    "wind_dir_deg_mae": 25,
     "wind_mph": {
-     "bias": -0.5,
+     "bias": -0.6,
      "mae": 3.2,
      "median_bias": 0.0,
-     "n": 1294
+     "n": 1384
     }
    }
   },
@@ -1146,105 +1147,105 @@
     "day_2": {
      "cloud_pct": {
       "bias": 1,
-      "mae": 22,
+      "mae": 20,
       "median_bias": 0,
-      "n": 180
+      "n": 204
      },
      "cloudbase_ft": {
-      "bias": 265,
-      "mae": 1131,
-      "median_bias": 282,
-      "n": 162
+      "bias": 245,
+      "mae": 1054,
+      "median_bias": 200,
+      "n": 186
      },
      "gust_mph_when_reported": {
-      "bias": 1.2,
-      "mae": 2.2,
-      "median_bias": 2.0,
-      "n": 4
+      "bias": -2.6,
+      "mae": 4.4,
+      "median_bias": -4.0,
+      "n": 8
      },
-     "hours": 185,
+     "hours": 221,
      "jumpable": {
-      "accuracy_pct": 81,
-      "both_no": 141,
+      "accuracy_pct": 77,
+      "both_no": 153,
       "both_yes": 4,
-      "n": 180,
-      "said_no_but_yes": 21,
+      "n": 204,
+      "said_no_but_yes": 33,
       "said_yes_but_no": 14
      },
      "low_base_under_2000": {
-      "accuracy_pct": 63,
+      "accuracy_pct": 61,
       "both_no": 11,
-      "both_yes": 103,
-      "n": 180,
-      "said_no_but_yes": 37,
-      "said_yes_but_no": 29
+      "both_yes": 113,
+      "n": 204,
+      "said_no_but_yes": 39,
+      "said_yes_but_no": 41
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -1.2,
-       "mae": 1.8,
-       "median_bias": 0.0,
-       "n": 4
+       "bias": -5.5,
+       "mae": 5.8,
+       "median_bias": -7.5,
+       "n": 8
       },
       "gfs_seamless": {
-       "bias": 2.0,
-       "mae": 3.5,
-       "median_bias": 2.5,
-       "n": 4
+       "bias": -3.2,
+       "mae": 6.0,
+       "median_bias": -5.5,
+       "n": 8
       },
       "icon_seamless": {
-       "bias": 3.8,
-       "mae": 3.8,
-       "median_bias": 4.0,
-       "n": 4
+       "bias": -0.2,
+       "mae": 4.0,
+       "median_bias": -1.0,
+       "n": 8
       },
       "meteofrance_seamless": {
-       "bias": 1.0,
-       "mae": 2.5,
-       "median_bias": 1.5,
-       "n": 4
+       "bias": -1.6,
+       "mae": 3.4,
+       "median_bias": -3.0,
+       "n": 8
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -2.5,
-       "mae": 5.3,
+       "bias": -2.6,
+       "mae": 5.0,
        "median_bias": -3.0,
-       "n": 185
+       "n": 221
       },
       "gfs_seamless": {
-       "bias": 0.4,
+       "bias": -0.1,
        "mae": 3.0,
-       "median_bias": 1.0,
-       "n": 185
+       "median_bias": 0.0,
+       "n": 221
       },
       "icon_seamless": {
-       "bias": -1.2,
-       "mae": 3.8,
+       "bias": -1.0,
+       "mae": 3.7,
        "median_bias": 0.0,
-       "n": 185
+       "n": 221
       },
       "meteofrance_seamless": {
-       "bias": 0.8,
-       "mae": 4.1,
+       "bias": 0.9,
+       "mae": 4.0,
        "median_bias": 1.0,
-       "n": 185
+       "n": 221
       }
      },
      "rain": {
-      "accuracy_pct": 87,
-      "both_no": 66,
+      "accuracy_pct": 80,
+      "both_no": 81,
       "both_yes": 95,
-      "n": 185,
+      "n": 221,
       "said_no_but_yes": 1,
-      "said_yes_but_no": 23
+      "said_yes_but_no": 44
      },
-     "wind_dir_deg_mae": 31,
+     "wind_dir_deg_mae": 28,
      "wind_mph": {
       "bias": -0.7,
-      "mae": 3.3,
+      "mae": 3.2,
       "median_bias": -1.0,
-      "n": 185
+      "n": 221
      }
     },
     "day_3_plus": {
@@ -1252,55 +1253,55 @@
       "bias": -15,
       "mae": 30,
       "median_bias": -6,
-      "n": 578
+      "n": 596
      },
      "cloudbase_ft": {
-      "bias": 969,
-      "mae": 1625,
+      "bias": 940,
+      "mae": 1597,
       "median_bias": 135,
-      "n": 330
+      "n": 338
      },
      "gust_mph_when_reported": {
-      "bias": -8.7,
-      "mae": 9.3,
-      "median_bias": -10.0,
-      "n": 23
+      "bias": -9.4,
+      "mae": 9.9,
+      "median_bias": -10.5,
+      "n": 26
      },
-     "hours": 615,
+     "hours": 642,
      "jumpable": {
       "accuracy_pct": 62,
-      "both_no": 261,
-      "both_yes": 100,
-      "n": 578,
-      "said_no_but_yes": 63,
-      "said_yes_but_no": 154
+      "both_no": 269,
+      "both_yes": 103,
+      "n": 596,
+      "said_no_but_yes": 69,
+      "said_yes_but_no": 155
      },
      "low_base_under_2000": {
       "accuracy_pct": 60,
-      "both_no": 122,
-      "both_yes": 224,
-      "n": 578,
-      "said_no_but_yes": 170,
-      "said_yes_but_no": 62
+      "both_no": 128,
+      "both_yes": 229,
+      "n": 596,
+      "said_no_but_yes": 174,
+      "said_yes_but_no": 65
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -11.3,
-       "mae": 11.3,
+       "bias": -12.2,
+       "mae": 12.2,
        "median_bias": -13.0,
-       "n": 23
+       "n": 26
       },
       "gfs_seamless": {
-       "bias": -9.7,
-       "mae": 10.4,
-       "median_bias": -9.0,
-       "n": 23
+       "bias": -10.1,
+       "mae": 10.7,
+       "median_bias": -9.5,
+       "n": 26
       },
       "icon_seamless": {
-       "bias": -5.9,
-       "mae": 7.1,
+       "bias": -6.7,
+       "mae": 7.7,
        "median_bias": -8.0,
-       "n": 23
+       "n": 26
       },
       "meteofrance_seamless": {
        "bias": -4.5,
@@ -1311,22 +1312,22 @@
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -0.9,
+       "bias": -1.1,
        "mae": 3.8,
        "median_bias": -1.0,
-       "n": 615
+       "n": 642
       },
       "gfs_seamless": {
        "bias": -2.4,
        "mae": 4.7,
-       "median_bias": -1.0,
-       "n": 615
+       "median_bias": -2.0,
+       "n": 642
       },
       "icon_seamless": {
-       "bias": -0.5,
+       "bias": -0.6,
        "mae": 3.8,
        "median_bias": -1.0,
-       "n": 615
+       "n": 642
       },
       "meteofrance_seamless": {
        "bias": 1.8,
@@ -1336,227 +1337,227 @@
       }
      },
      "rain": {
-      "accuracy_pct": 84,
+      "accuracy_pct": 80,
       "both_no": 378,
       "both_yes": 136,
-      "n": 615,
+      "n": 642,
       "said_no_but_yes": 57,
-      "said_yes_but_no": 44
+      "said_yes_but_no": 71
      },
-     "wind_dir_deg_mae": 29,
+     "wind_dir_deg_mae": 28,
      "wind_mph": {
-      "bias": -1.0,
-      "mae": 3.5,
+      "bias": -1.1,
+      "mae": 3.6,
       "median_bias": -1.0,
-      "n": 615
+      "n": 642
      }
     },
     "next_day": {
      "cloud_pct": {
-      "bias": -2,
-      "mae": 25,
+      "bias": -1,
+      "mae": 24,
       "median_bias": 0,
-      "n": 262
+      "n": 274
      },
      "cloudbase_ft": {
-      "bias": 549,
-      "mae": 722,
-      "median_bias": 500,
-      "n": 242
+      "bias": 510,
+      "mae": 709,
+      "median_bias": 464,
+      "n": 254
      },
      "gust_mph_when_reported": {
-      "bias": -2.4,
-      "mae": 3.8,
+      "bias": -3.0,
+      "mae": 4.2,
       "median_bias": -4.0,
-      "n": 14
+      "n": 16
      },
-     "hours": 303,
+     "hours": 321,
      "jumpable": {
-      "accuracy_pct": 80,
-      "both_no": 201,
+      "accuracy_pct": 79,
+      "both_no": 207,
       "both_yes": 9,
-      "n": 262,
-      "said_no_but_yes": 31,
+      "n": 274,
+      "said_no_but_yes": 37,
       "said_yes_but_no": 21
      },
      "low_base_under_2000": {
-      "accuracy_pct": 74,
+      "accuracy_pct": 73,
       "both_no": 18,
-      "both_yes": 177,
-      "n": 262,
+      "both_yes": 183,
+      "n": 274,
       "said_no_but_yes": 34,
-      "said_yes_but_no": 33
+      "said_yes_but_no": 39
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -4.4,
-       "mae": 5.6,
-       "median_bias": -6.5,
-       "n": 14
+       "bias": -5.4,
+       "mae": 6.6,
+       "median_bias": -7.0,
+       "n": 16
       },
       "gfs_seamless": {
-       "bias": -1.2,
-       "mae": 3.1,
-       "median_bias": -2.5,
-       "n": 14
+       "bias": -2.0,
+       "mae": 3.6,
+       "median_bias": -3.0,
+       "n": 16
       },
       "icon_seamless": {
-       "bias": -0.6,
-       "mae": 2.4,
-       "median_bias": -1.0,
-       "n": 14
+       "bias": -1.3,
+       "mae": 2.9,
+       "median_bias": -2.0,
+       "n": 16
       },
       "meteofrance_seamless": {
-       "bias": -3.3,
-       "mae": 4.7,
-       "median_bias": -4.5,
-       "n": 14
+       "bias": -3.1,
+       "mae": 4.4,
+       "median_bias": -4.0,
+       "n": 16
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -0.9,
+       "bias": -1.1,
        "mae": 3.5,
        "median_bias": -1.0,
-       "n": 303
+       "n": 321
       },
       "gfs_seamless": {
-       "bias": -0.6,
+       "bias": -0.7,
        "mae": 3.2,
        "median_bias": 0.0,
-       "n": 303
+       "n": 321
       },
       "icon_seamless": {
-       "bias": 0.7,
-       "mae": 3.4,
+       "bias": 0.6,
+       "mae": 3.3,
        "median_bias": 1.0,
-       "n": 303
+       "n": 321
       },
       "meteofrance_seamless": {
        "bias": -0.3,
        "mae": 3.1,
        "median_bias": 0.0,
-       "n": 303
+       "n": 321
       }
      },
      "rain": {
-      "accuracy_pct": 89,
-      "both_no": 217,
+      "accuracy_pct": 86,
+      "both_no": 223,
       "both_yes": 53,
-      "n": 303,
+      "n": 321,
       "said_no_but_yes": 4,
-      "said_yes_but_no": 29
+      "said_yes_but_no": 41
      },
      "wind_dir_deg_mae": 18,
      "wind_mph": {
-      "bias": -0.3,
+      "bias": -0.4,
       "mae": 3.0,
       "median_bias": 0.0,
-      "n": 303
+      "n": 321
      }
     },
     "same_day": {
      "cloud_pct": {
-      "bias": 1,
+      "bias": 2,
       "mae": 22,
       "median_bias": 2,
-      "n": 162
+      "n": 168
      },
      "cloudbase_ft": {
-      "bias": 194,
-      "mae": 1164,
+      "bias": 200,
+      "mae": 1140,
       "median_bias": 350,
-      "n": 150
+      "n": 156
      },
      "gust_mph_when_reported": {
-      "bias": -0.7,
-      "mae": 4.0,
-      "median_bias": -3.0,
-      "n": 3
+      "bias": -2.2,
+      "mae": 4.8,
+      "median_bias": -3.5,
+      "n": 4
      },
-     "hours": 191,
+     "hours": 200,
      "jumpable": {
       "accuracy_pct": 62,
-      "both_no": 76,
+      "both_no": 79,
       "both_yes": 25,
-      "n": 162,
-      "said_no_but_yes": 40,
+      "n": 168,
+      "said_no_but_yes": 43,
       "said_yes_but_no": 21
      },
      "low_base_under_2000": {
       "accuracy_pct": 61,
-      "both_no": 37,
-      "both_yes": 62,
-      "n": 162,
-      "said_no_but_yes": 23,
-      "said_yes_but_no": 40
+      "both_no": 38,
+      "both_yes": 64,
+      "n": 168,
+      "said_no_but_yes": 24,
+      "said_yes_but_no": 42
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -1.3,
-       "mae": 5.3,
+       "bias": -4.2,
+       "mae": 7.2,
        "median_bias": -5.0,
-       "n": 3
+       "n": 4
       },
       "gfs_seamless": {
-       "bias": 1.0,
-       "mae": 3.7,
+       "bias": -0.8,
+       "mae": 4.2,
        "median_bias": -2.0,
-       "n": 3
+       "n": 4
       },
       "icon_seamless": {
-       "bias": 0.3,
-       "mae": 4.3,
-       "median_bias": -2.0,
-       "n": 3
+       "bias": -1.8,
+       "mae": 5.2,
+       "median_bias": -3.0,
+       "n": 4
       },
       "meteofrance_seamless": {
-       "bias": -2.3,
-       "mae": 3.7,
-       "median_bias": -4.0,
-       "n": 3
+       "bias": -2.2,
+       "mae": 3.2,
+       "median_bias": -3.0,
+       "n": 4
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": 0.4,
-       "mae": 2.5,
+       "bias": 0.2,
+       "mae": 2.6,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       },
       "gfs_seamless": {
        "bias": 0.8,
-       "mae": 2.6,
+       "mae": 2.7,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       },
       "icon_seamless": {
-       "bias": 1.2,
-       "mae": 2.6,
+       "bias": 1.1,
+       "mae": 2.7,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       },
       "meteofrance_seamless": {
-       "bias": 0.8,
+       "bias": 0.7,
        "mae": 2.9,
        "median_bias": 1.0,
-       "n": 191
+       "n": 200
       }
      },
      "rain": {
-      "accuracy_pct": 98,
-      "both_no": 180,
+      "accuracy_pct": 97,
+      "both_no": 186,
       "both_yes": 8,
-      "n": 191,
+      "n": 200,
       "said_no_but_yes": 3,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 3
      },
-     "wind_dir_deg_mae": 23,
+     "wind_dir_deg_mae": 22,
      "wind_mph": {
-      "bias": 0.8,
-      "mae": 2.5,
+      "bias": 0.7,
+      "mae": 2.6,
       "median_bias": 1.0,
-      "n": 191
+      "n": 200
      }
     }
    },
@@ -1569,89 +1570,89 @@
       "n": 0
      },
      "gust_mph_when_reported": {
-      "bias": -5.6,
-      "mae": 5.6,
-      "median_bias": -4.5,
-      "n": 18
+      "bias": -6.9,
+      "mae": 6.9,
+      "median_bias": -6.0,
+      "n": 28
      },
-     "hours": 112,
+     "hours": 142,
      "jumpable": {
-      "accuracy_pct": 70,
-      "both_no": 14,
-      "both_yes": 64,
-      "n": 112,
-      "said_no_but_yes": 30,
-      "said_yes_but_no": 4
+      "accuracy_pct": 68,
+      "both_no": 30,
+      "both_yes": 66,
+      "n": 142,
+      "said_no_but_yes": 38,
+      "said_yes_but_no": 8
      },
      "low_base_under_2000": {
       "n": 0
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -7.4,
-       "mae": 7.4,
-       "median_bias": -7.0,
-       "n": 18
+       "bias": -9.6,
+       "mae": 9.6,
+       "median_bias": -9.0,
+       "n": 28
       },
       "gfs_seamless": {
-       "bias": -5.6,
-       "mae": 5.6,
-       "median_bias": -3.0,
-       "n": 18
+       "bias": -6.9,
+       "mae": 6.9,
+       "median_bias": -4.0,
+       "n": 28
       },
       "icon_seamless": {
-       "bias": -3.4,
-       "mae": 3.6,
-       "median_bias": -3.0,
-       "n": 18
+       "bias": -4.9,
+       "mae": 5.0,
+       "median_bias": -4.0,
+       "n": 28
       },
       "meteofrance_seamless": {
-       "bias": -5.4,
-       "mae": 5.4,
+       "bias": -4.8,
+       "mae": 4.8,
        "median_bias": -5.0,
-       "n": 16
+       "n": 23
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -4.1,
-       "mae": 5.1,
+       "bias": -4.9,
+       "mae": 5.7,
        "median_bias": -6.0,
-       "n": 112
+       "n": 142
       },
       "gfs_seamless": {
-       "bias": -5.1,
-       "mae": 5.9,
-       "median_bias": -6.0,
-       "n": 112
+       "bias": -5.5,
+       "mae": 6.1,
+       "median_bias": -7.0,
+       "n": 142
       },
       "icon_seamless": {
-       "bias": -2.7,
-       "mae": 3.4,
-       "median_bias": -3.0,
-       "n": 112
+       "bias": -3.2,
+       "mae": 3.8,
+       "median_bias": -3.5,
+       "n": 142
       },
       "meteofrance_seamless": {
-       "bias": -2.8,
-       "mae": 3.3,
+       "bias": -3.0,
+       "mae": 3.5,
        "median_bias": -4.0,
-       "n": 103
+       "n": 124
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 112,
+      "accuracy_pct": 85,
+      "both_no": 121,
       "both_yes": 0,
-      "n": 112,
+      "n": 142,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 21
      },
-     "wind_dir_deg_mae": 14,
+     "wind_dir_deg_mae": 12,
      "wind_mph": {
-      "bias": -3.7,
-      "mae": 4.2,
-      "median_bias": -5.0,
-      "n": 112
+      "bias": -4.2,
+      "mae": 4.6,
+      "median_bias": -5.5,
+      "n": 142
      }
     },
     "EGDY": {
@@ -1659,13 +1660,13 @@
       "bias": -10,
       "mae": 26,
       "median_bias": -1,
-      "n": 591
+      "n": 621
      },
      "cloudbase_ft": {
-      "bias": 558,
-      "mae": 1273,
+      "bias": 524,
+      "mae": 1229,
       "median_bias": 264,
-      "n": 435
+      "n": 460
      },
      "gust_mph_when_reported": {
       "bias": -5.0,
@@ -1673,22 +1674,22 @@
       "median_bias": -2.5,
       "n": 26
      },
-     "hours": 591,
+     "hours": 621,
      "jumpable": {
-      "accuracy_pct": 69,
-      "both_no": 345,
-      "both_yes": 63,
-      "n": 591,
-      "said_no_but_yes": 72,
+      "accuracy_pct": 68,
+      "both_no": 355,
+      "both_yes": 65,
+      "n": 621,
+      "said_no_but_yes": 90,
       "said_yes_but_no": 111
      },
      "low_base_under_2000": {
-      "accuracy_pct": 62,
-      "both_no": 89,
-      "both_yes": 278,
-      "n": 591,
-      "said_no_but_yes": 137,
-      "said_yes_but_no": 87
+      "accuracy_pct": 61,
+      "both_no": 94,
+      "both_yes": 286,
+      "n": 621,
+      "said_no_but_yes": 139,
+      "said_yes_but_no": 102
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
@@ -1719,77 +1720,77 @@
      "models_wind_mph": {
       "ecmwf_ifs025": {
        "bias": -1.3,
-       "mae": 4.0,
+       "mae": 3.9,
        "median_bias": -1.0,
-       "n": 591
+       "n": 621
       },
       "gfs_seamless": {
-       "bias": -1.4,
-       "mae": 3.8,
-       "median_bias": -1.0,
-       "n": 591
-      },
-      "icon_seamless": {
-       "bias": -0.5,
+       "bias": -1.3,
        "mae": 3.7,
        "median_bias": 0.0,
-       "n": 591
+       "n": 621
+      },
+      "icon_seamless": {
+       "bias": -0.3,
+       "mae": 3.6,
+       "median_bias": 0.0,
+       "n": 621
       },
       "meteofrance_seamless": {
-       "bias": 0.7,
+       "bias": 0.9,
        "mae": 3.8,
        "median_bias": 1.0,
-       "n": 425
+       "n": 446
       }
      },
      "rain": {
-      "accuracy_pct": 89,
-      "both_no": 369,
+      "accuracy_pct": 86,
+      "both_no": 378,
       "both_yes": 158,
-      "n": 591,
+      "n": 621,
       "said_no_but_yes": 28,
-      "said_yes_but_no": 36
+      "said_yes_but_no": 57
      },
-     "wind_dir_deg_mae": 26,
+     "wind_dir_deg_mae": 25,
      "wind_mph": {
-      "bias": -0.9,
+      "bias": -0.8,
       "mae": 3.4,
       "median_bias": -1.0,
-      "n": 591
+      "n": 621
      }
     },
     "EGTE": {
      "cloud_pct": {
       "bias": -5,
-      "mae": 27,
+      "mae": 26,
       "median_bias": 0,
-      "n": 591
+      "n": 621
      },
      "cloudbase_ft": {
-      "bias": 629,
-      "mae": 1147,
+      "bias": 597,
+      "mae": 1115,
       "median_bias": 235,
-      "n": 449
+      "n": 474
      },
      "gust_mph_when_reported": {
       "n": 0
      },
-     "hours": 591,
+     "hours": 621,
      "jumpable": {
       "accuracy_pct": 69,
-      "both_no": 334,
-      "both_yes": 75,
-      "n": 591,
-      "said_no_but_yes": 83,
-      "said_yes_but_no": 99
+      "both_no": 353,
+      "both_yes": 76,
+      "n": 621,
+      "said_no_but_yes": 92,
+      "said_yes_but_no": 100
      },
      "low_base_under_2000": {
       "accuracy_pct": 65,
-      "both_no": 99,
-      "both_yes": 288,
-      "n": 591,
-      "said_no_but_yes": 127,
-      "said_yes_but_no": 77
+      "both_no": 101,
+      "both_yes": 303,
+      "n": 621,
+      "said_no_but_yes": 132,
+      "said_yes_but_no": 85
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
@@ -1807,78 +1808,78 @@
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -0.0,
+       "bias": -0.1,
        "mae": 3.3,
        "median_bias": 0.0,
-       "n": 591
+       "n": 621
       },
       "gfs_seamless": {
        "bias": -0.1,
-       "mae": 3.5,
+       "mae": 3.4,
        "median_bias": 0.0,
-       "n": 591
+       "n": 621
       },
       "icon_seamless": {
        "bias": 0.8,
-       "mae": 3.4,
+       "mae": 3.3,
        "median_bias": 1.0,
-       "n": 591
+       "n": 621
       },
       "meteofrance_seamless": {
-       "bias": 1.5,
+       "bias": 1.6,
        "mae": 3.5,
        "median_bias": 1.0,
-       "n": 425
+       "n": 446
       }
      },
      "rain": {
-      "accuracy_pct": 84,
-      "both_no": 360,
+      "accuracy_pct": 81,
+      "both_no": 369,
       "both_yes": 134,
-      "n": 591,
+      "n": 621,
       "said_no_but_yes": 37,
-      "said_yes_but_no": 60
+      "said_yes_but_no": 81
      },
-     "wind_dir_deg_mae": 28,
+     "wind_dir_deg_mae": 27,
      "wind_mph": {
       "bias": 0.4,
       "mae": 2.8,
       "median_bias": 1.0,
-      "n": 591
+      "n": 621
      }
     }
    },
    "days": {
     "lead_0_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 64,
-      "both_no": 8,
+      "accuracy_pct": 69,
+      "both_no": 10,
       "both_yes": 1,
-      "n": 14,
+      "n": 16,
       "said_no_but_yes": 4,
       "said_yes_but_no": 1
      },
      "jump_pct": {
-      "bias": -15.1,
-      "mae": 33.4,
-      "median_bias": -10.5,
-      "n": 14
+      "bias": -15.9,
+      "mae": 31.9,
+      "median_bias": -17.5,
+      "n": 16
      }
     },
     "lead_1_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 90,
-      "both_no": 16,
+      "accuracy_pct": 93,
+      "both_no": 26,
       "both_yes": 2,
-      "n": 20,
+      "n": 30,
       "said_no_but_yes": 0,
       "said_yes_but_no": 2
      },
      "jump_pct": {
-      "bias": 0.7,
-      "mae": 13.3,
-      "median_bias": 0.0,
-      "n": 20
+      "bias": -6.9,
+      "mae": 16.2,
+      "median_bias": -11.0,
+      "n": 30
      }
     },
     "lead_2_days": {
@@ -1899,34 +1900,34 @@
     },
     "lead_3_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 67,
-      "both_no": 6,
+      "accuracy_pct": 70,
+      "both_no": 8,
       "both_yes": 6,
-      "n": 18,
+      "n": 20,
       "said_no_but_yes": 4,
       "said_yes_but_no": 2
      },
      "jump_pct": {
-      "bias": -10.9,
-      "mae": 29.8,
+      "bias": -12.1,
+      "mae": 29.1,
       "median_bias": 0.0,
-      "n": 18
+      "n": 20
      }
     },
     "lead_4_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 36,
-      "both_no": 3,
+      "accuracy_pct": 50,
+      "both_no": 7,
       "both_yes": 2,
-      "n": 14,
+      "n": 18,
       "said_no_but_yes": 1,
       "said_yes_but_no": 8
      },
      "jump_pct": {
-      "bias": 47.4,
-      "mae": 52.1,
-      "median_bias": 56.0,
-      "n": 14
+      "bias": 34.4,
+      "mae": 43.0,
+      "median_bias": 17.0,
+      "n": 18
      }
     },
     "lead_5_days": {
@@ -1963,144 +1964,144 @@
     },
     "overall": {
      "day_verdict_50pct": {
-      "accuracy_pct": 70,
-      "both_no": 67,
+      "accuracy_pct": 74,
+      "both_no": 85,
       "both_yes": 13,
-      "n": 114,
+      "n": 132,
       "said_no_but_yes": 13,
       "said_yes_but_no": 21
      },
      "jump_pct": {
-      "bias": 6.4,
-      "mae": 28.8,
+      "bias": 2.8,
+      "mae": 27.5,
       "median_bias": 0.0,
-      "n": 114
+      "n": 132
      }
     }
    },
    "dunkeswell_est_base": {
     "EGDY": {
-     "bias": -851,
-     "mae": 851,
-     "median_bias": -336,
-     "n": 13
+     "bias": -898,
+     "mae": 898,
+     "median_bias": -1036,
+     "n": 16
     },
     "EGTE": {
-     "bias": -708,
-     "mae": 708,
-     "median_bias": -215,
-     "n": 14
+     "bias": -765,
+     "mae": 765,
+     "median_bias": -365,
+     "n": 17
     },
     "forecast": {
-     "bias": -593,
-     "mae": 636,
-     "median_bias": -500,
-     "n": 14
+     "bias": -741,
+     "mae": 776,
+     "median_bias": -700,
+     "n": 17
     },
-    "hours_with_estimate": 14
+    "hours_with_estimate": 17
    },
    "overall": {
     "cloud_pct": {
-     "bias": -8,
+     "bias": -7,
      "mae": 26,
      "median_bias": -1,
-     "n": 1182
+     "n": 1242
     },
     "cloudbase_ft": {
-     "bias": 594,
-     "mae": 1209,
-     "median_bias": 264,
-     "n": 884
+     "bias": 561,
+     "mae": 1171,
+     "median_bias": 235,
+     "n": 934
     },
     "gust_mph_when_reported": {
-     "bias": -5.2,
-     "mae": 6.5,
-     "median_bias": -4.0,
-     "n": 44
+     "bias": -6.0,
+     "mae": 7.0,
+     "median_bias": -5.5,
+     "n": 54
     },
-    "hours": 1294,
+    "hours": 1384,
     "jumpable": {
-     "accuracy_pct": 69,
-     "both_no": 679,
-     "both_yes": 138,
-     "n": 1182,
-     "said_no_but_yes": 155,
-     "said_yes_but_no": 210
+     "accuracy_pct": 68,
+     "both_no": 708,
+     "both_yes": 141,
+     "n": 1242,
+     "said_no_but_yes": 182,
+     "said_yes_but_no": 211
     },
     "low_base_under_2000": {
-     "accuracy_pct": 64,
-     "both_no": 188,
-     "both_yes": 566,
-     "n": 1182,
-     "said_no_but_yes": 264,
-     "said_yes_but_no": 164
+     "accuracy_pct": 63,
+     "both_no": 195,
+     "both_yes": 589,
+     "n": 1242,
+     "said_no_but_yes": 271,
+     "said_yes_but_no": 187
     },
     "models_gust_mph_when_reported": {
      "ecmwf_ifs025": {
-      "bias": -7.5,
-      "mae": 8.2,
-      "median_bias": -7.0,
-      "n": 44
+      "bias": -8.6,
+      "mae": 9.2,
+      "median_bias": -9.0,
+      "n": 54
      },
      "gfs_seamless": {
-      "bias": -5.2,
-      "mae": 7.0,
-      "median_bias": -3.0,
-      "n": 44
+      "bias": -6.0,
+      "mae": 7.4,
+      "median_bias": -4.0,
+      "n": 54
      },
      "icon_seamless": {
-      "bias": -2.9,
-      "mae": 5.1,
-      "median_bias": -3.0,
-      "n": 44
+      "bias": -3.8,
+      "mae": 5.6,
+      "median_bias": -3.5,
+      "n": 54
      },
      "meteofrance_seamless": {
-      "bias": -2.9,
-      "mae": 4.3,
-      "median_bias": -4.0,
-      "n": 29
+      "bias": -3.0,
+      "mae": 4.1,
+      "median_bias": -3.0,
+      "n": 36
      }
     },
     "models_wind_mph": {
      "ecmwf_ifs025": {
-      "bias": -1.0,
-      "mae": 3.7,
-      "median_bias": -1.0,
-      "n": 1294
-     },
-     "gfs_seamless": {
       "bias": -1.1,
       "mae": 3.8,
+      "median_bias": -1.0,
+      "n": 1384
+     },
+     "gfs_seamless": {
+      "bias": -1.2,
+      "mae": 3.8,
       "median_bias": 0.0,
-      "n": 1294
+      "n": 1384
      },
      "icon_seamless": {
       "bias": -0.1,
       "mae": 3.5,
       "median_bias": 0.0,
-      "n": 1294
+      "n": 1384
      },
      "meteofrance_seamless": {
       "bias": 0.7,
       "mae": 3.6,
       "median_bias": 1.0,
-      "n": 953
+      "n": 1016
      }
     },
     "rain": {
-     "accuracy_pct": 88,
-     "both_no": 841,
+     "accuracy_pct": 84,
+     "both_no": 868,
      "both_yes": 292,
-     "n": 1294,
+     "n": 1384,
      "said_no_but_yes": 65,
-     "said_yes_but_no": 96
+     "said_yes_but_no": 159
     },
-    "wind_dir_deg_mae": 26,
+    "wind_dir_deg_mae": 25,
     "wind_mph": {
-     "bias": -0.5,
+     "bias": -0.6,
      "mae": 3.2,
      "median_bias": 0.0,
-     "n": 1294
+     "n": 1384
     }
    }
   },
@@ -2108,147 +2109,162 @@
    "by_lead": {
     "day_2": {
      "cloud_pct": {
-      "bias": -18,
-      "mae": 31,
-      "median_bias": -5,
-      "n": 54
+      "bias": -13,
+      "mae": 25,
+      "median_bias": -4,
+      "n": 78
      },
      "cloudbase_ft": {
-      "bias": -1329,
-      "mae": 1519,
-      "median_bias": -1350,
-      "n": 42
+      "bias": -807,
+      "mae": 1161,
+      "median_bias": -800,
+      "n": 66
      },
      "gust_mph_when_reported": {
-      "n": 0
+      "bias": -6.5,
+      "mae": 6.5,
+      "median_bias": -6.0,
+      "n": 4
      },
-     "hours": 59,
+     "hours": 95,
      "jumpable": {
-      "accuracy_pct": 43,
-      "both_no": 23,
+      "accuracy_pct": 45,
+      "both_no": 35,
       "both_yes": 0,
-      "n": 54,
-      "said_no_but_yes": 17,
+      "n": 78,
+      "said_no_but_yes": 29,
       "said_yes_but_no": 14
      },
      "low_base_under_2000": {
-      "accuracy_pct": 30,
+      "accuracy_pct": 33,
       "both_no": 0,
-      "both_yes": 16,
-      "n": 54,
-      "said_no_but_yes": 18,
-      "said_yes_but_no": 20
+      "both_yes": 26,
+      "n": 78,
+      "said_no_but_yes": 20,
+      "said_yes_but_no": 32
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "n": 0
+       "bias": -9.8,
+       "mae": 9.8,
+       "median_bias": -9.0,
+       "n": 4
       },
       "gfs_seamless": {
-       "n": 0
+       "bias": -8.5,
+       "mae": 8.5,
+       "median_bias": -8.5,
+       "n": 4
       },
       "icon_seamless": {
-       "n": 0
+       "bias": -4.2,
+       "mae": 4.2,
+       "median_bias": -5.0,
+       "n": 4
       },
       "meteofrance_seamless": {
-       "n": 0
+       "bias": -4.2,
+       "mae": 4.2,
+       "median_bias": -4.0,
+       "n": 4
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": 0.2,
-       "mae": 4.2,
+       "bias": -1.0,
+       "mae": 4.0,
        "median_bias": -2.0,
-       "n": 59
+       "n": 95
       },
       "gfs_seamless": {
-       "bias": 0.8,
-       "mae": 2.2,
-       "median_bias": 1.0,
-       "n": 59
+       "bias": -0.4,
+       "mae": 2.6,
+       "median_bias": 0.0,
+       "n": 95
       },
       "icon_seamless": {
-       "bias": -0.9,
-       "mae": 1.8,
-       "median_bias": -1.0,
-       "n": 59
+       "bias": -0.4,
+       "mae": 2.4,
+       "median_bias": 0.0,
+       "n": 95
       },
       "meteofrance_seamless": {
        "bias": 1.1,
-       "mae": 1.7,
-       "median_bias": 0.0,
-       "n": 59
+       "mae": 2.4,
+       "median_bias": 1.0,
+       "n": 95
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 59,
+      "accuracy_pct": 78,
+      "both_no": 74,
       "both_yes": 0,
-      "n": 59,
+      "n": 95,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 21
      },
-     "wind_dir_deg_mae": 41,
+     "wind_dir_deg_mae": 28,
      "wind_mph": {
-      "bias": 0.3,
-      "mae": 2.3,
+      "bias": -0.1,
+      "mae": 2.6,
       "median_bias": 0.0,
-      "n": 59
+      "n": 95
      }
     },
     "day_3_plus": {
      "cloud_pct": {
-      "bias": -20,
-      "mae": 37,
-      "median_bias": -11,
-      "n": 250
+      "bias": -5,
+      "mae": 26,
+      "median_bias": -1,
+      "n": 214
      },
      "cloudbase_ft": {
-      "bias": -200,
-      "mae": 1166,
-      "median_bias": 35,
-      "n": 150
+      "bias": -223,
+      "mae": 1144,
+      "median_bias": -36,
+      "n": 154
      },
      "gust_mph_when_reported": {
-      "bias": -8.7,
-      "mae": 8.7,
-      "median_bias": -9.5,
-      "n": 6
+      "bias": -10.7,
+      "mae": 10.7,
+      "median_bias": -10.0,
+      "n": 9
      },
-     "hours": 287,
+     "hours": 260,
      "jumpable": {
-      "accuracy_pct": 44,
-      "both_no": 87,
-      "both_yes": 24,
-      "n": 250,
-      "said_no_but_yes": 61,
-      "said_yes_but_no": 78
+      "accuracy_pct": 55,
+      "both_no": 91,
+      "both_yes": 27,
+      "n": 214,
+      "said_no_but_yes": 67,
+      "said_yes_but_no": 29
      },
      "low_base_under_2000": {
-      "accuracy_pct": 44,
-      "both_no": 33,
-      "both_yes": 77,
-      "n": 250,
-      "said_no_but_yes": 79,
-      "said_yes_but_no": 61
+      "accuracy_pct": 55,
+      "both_no": 39,
+      "both_yes": 78,
+      "n": 214,
+      "said_no_but_yes": 33,
+      "said_yes_but_no": 64
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -9.3,
-       "mae": 9.3,
+       "bias": -12.6,
+       "mae": 12.6,
        "median_bias": -10.0,
-       "n": 6
+       "n": 9
       },
       "gfs_seamless": {
-       "bias": -11.0,
-       "mae": 11.0,
-       "median_bias": -11.0,
-       "n": 6
+       "bias": -11.6,
+       "mae": 11.6,
+       "median_bias": -12.0,
+       "n": 9
       },
       "icon_seamless": {
-       "bias": -5.8,
-       "mae": 6.2,
-       "median_bias": -7.5,
-       "n": 6
+       "bias": -8.0,
+       "mae": 8.2,
+       "median_bias": -8.0,
+       "n": 9
       },
       "meteofrance_seamless": {
        "bias": -7.5,
@@ -2260,251 +2276,251 @@
      "models_wind_mph": {
       "ecmwf_ifs025": {
        "bias": -0.2,
-       "mae": 3.5,
+       "mae": 3.6,
        "median_bias": 0.0,
-       "n": 287
+       "n": 260
       },
       "gfs_seamless": {
-       "bias": -1.0,
+       "bias": -1.5,
        "mae": 3.9,
        "median_bias": -1.0,
-       "n": 287
+       "n": 260
       },
       "icon_seamless": {
-       "bias": 0.0,
-       "mae": 3.0,
-       "median_bias": 0.0,
-       "n": 287
+       "bias": -0.1,
+       "mae": 3.1,
+       "median_bias": -0.5,
+       "n": 260
       },
       "meteofrance_seamless": {
-       "bias": 2.2,
-       "mae": 3.4,
-       "median_bias": 2.0,
-       "n": 144
+       "bias": 1.5,
+       "mae": 3.2,
+       "median_bias": 1.0,
+       "n": 108
       }
      },
      "rain": {
-      "accuracy_pct": 97,
-      "both_no": 278,
+      "accuracy_pct": 86,
+      "both_no": 224,
       "both_yes": 0,
-      "n": 287,
+      "n": 260,
       "said_no_but_yes": 9,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 27
      },
-     "wind_dir_deg_mae": 25,
+     "wind_dir_deg_mae": 23,
      "wind_mph": {
-      "bias": -0.1,
-      "mae": 3.0,
-      "median_bias": 0.0,
-      "n": 287
+      "bias": -0.5,
+      "mae": 3.1,
+      "median_bias": -1.0,
+      "n": 260
      }
     },
     "next_day": {
      "cloud_pct": {
-      "bias": -15,
-      "mae": 30,
-      "median_bias": -17,
-      "n": 136
+      "bias": -12,
+      "mae": 29,
+      "median_bias": -11,
+      "n": 148
      },
      "cloudbase_ft": {
-      "bias": 594,
-      "mae": 704,
+      "bias": 518,
+      "mae": 683,
       "median_bias": 635,
-      "n": 127
+      "n": 139
      },
      "gust_mph_when_reported": {
-      "bias": -4.2,
-      "mae": 4.2,
+      "bias": -4.8,
+      "mae": 4.8,
       "median_bias": -4.0,
-      "n": 10
+      "n": 12
      },
-     "hours": 177,
+     "hours": 195,
      "jumpable": {
-      "accuracy_pct": 70,
-      "both_no": 95,
+      "accuracy_pct": 68,
+      "both_no": 101,
       "both_yes": 0,
-      "n": 136,
-      "said_no_but_yes": 21,
+      "n": 148,
+      "said_no_but_yes": 27,
       "said_yes_but_no": 20
      },
      "low_base_under_2000": {
-      "accuracy_pct": 68,
+      "accuracy_pct": 67,
       "both_no": 0,
-      "both_yes": 93,
-      "n": 136,
+      "both_yes": 99,
+      "n": 148,
       "said_no_but_yes": 22,
-      "said_yes_but_no": 21
+      "said_yes_but_no": 27
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -6.7,
-       "mae": 6.7,
+       "bias": -7.8,
+       "mae": 7.8,
        "median_bias": -7.0,
-       "n": 10
+       "n": 12
       },
       "gfs_seamless": {
-       "bias": -3.0,
-       "mae": 3.0,
+       "bias": -3.8,
+       "mae": 3.8,
        "median_bias": -3.0,
-       "n": 10
+       "n": 12
       },
       "icon_seamless": {
-       "bias": -2.1,
-       "mae": 2.1,
+       "bias": -2.8,
+       "mae": 2.8,
        "median_bias": -3.0,
-       "n": 10
+       "n": 12
       },
       "meteofrance_seamless": {
-       "bias": -4.8,
-       "mae": 4.8,
-       "median_bias": -5.0,
-       "n": 10
+       "bias": -4.3,
+       "mae": 4.3,
+       "median_bias": -4.5,
+       "n": 12
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -1.2,
-       "mae": 3.5,
-       "median_bias": -1.0,
-       "n": 177
-      },
-      "gfs_seamless": {
-       "bias": -2.1,
+       "bias": -1.5,
        "mae": 3.6,
        "median_bias": -2.0,
-       "n": 177
+       "n": 195
+      },
+      "gfs_seamless": {
+       "bias": -2.0,
+       "mae": 3.5,
+       "median_bias": -2.0,
+       "n": 195
       },
       "icon_seamless": {
-       "bias": 0.8,
-       "mae": 3.5,
+       "bias": 0.7,
+       "mae": 3.4,
        "median_bias": 0.0,
-       "n": 177
+       "n": 195
       },
       "meteofrance_seamless": {
        "bias": -0.3,
        "mae": 3.1,
        "median_bias": 0.0,
-       "n": 177
+       "n": 195
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 177,
+      "accuracy_pct": 94,
+      "both_no": 183,
       "both_yes": 0,
-      "n": 177,
+      "n": 195,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 12
      },
-     "wind_dir_deg_mae": 17,
+     "wind_dir_deg_mae": 16,
      "wind_mph": {
-      "bias": -0.6,
+      "bias": -0.7,
       "mae": 3.1,
       "median_bias": -1.0,
-      "n": 177
+      "n": 195
      }
     },
     "same_day": {
      "cloud_pct": {
-      "bias": 1,
+      "bias": 2,
       "mae": 24,
       "median_bias": 2,
-      "n": 98
+      "n": 104
      },
      "cloudbase_ft": {
-      "bias": 300,
-      "mae": 882,
+      "bias": 304,
+      "mae": 862,
       "median_bias": 164,
-      "n": 94
+      "n": 100
      },
      "gust_mph_when_reported": {
-      "bias": -3.5,
-      "mae": 3.5,
-      "median_bias": -3.5,
-      "n": 2
+      "bias": -4.7,
+      "mae": 4.7,
+      "median_bias": -4.0,
+      "n": 3
      },
-     "hours": 127,
+     "hours": 136,
      "jumpable": {
       "accuracy_pct": 57,
-      "both_no": 37,
+      "both_no": 40,
       "both_yes": 19,
-      "n": 98,
-      "said_no_but_yes": 31,
+      "n": 104,
+      "said_no_but_yes": 34,
       "said_yes_but_no": 11
      },
      "low_base_under_2000": {
       "accuracy_pct": 58,
-      "both_no": 25,
-      "both_yes": 32,
-      "n": 98,
-      "said_no_but_yes": 13,
-      "said_yes_but_no": 28
+      "both_no": 26,
+      "both_yes": 34,
+      "n": 104,
+      "said_no_but_yes": 14,
+      "said_yes_but_no": 30
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -5.0,
-       "mae": 5.0,
+       "bias": -7.7,
+       "mae": 7.7,
        "median_bias": -5.0,
-       "n": 2
+       "n": 3
       },
       "gfs_seamless": {
-       "bias": -2.0,
-       "mae": 2.0,
+       "bias": -3.3,
+       "mae": 3.3,
        "median_bias": -2.0,
-       "n": 2
+       "n": 3
       },
       "icon_seamless": {
-       "bias": -3.0,
-       "mae": 3.0,
-       "median_bias": -3.0,
-       "n": 2
+       "bias": -4.7,
+       "mae": 4.7,
+       "median_bias": -4.0,
+       "n": 3
       },
       "meteofrance_seamless": {
-       "bias": -4.5,
-       "mae": 4.5,
-       "median_bias": -4.5,
-       "n": 2
+       "bias": -3.7,
+       "mae": 3.7,
+       "median_bias": -4.0,
+       "n": 3
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": 0.3,
+       "bias": 0.0,
        "mae": 2.8,
        "median_bias": 1.0,
-       "n": 127
+       "n": 136
       },
       "gfs_seamless": {
-       "bias": 0.5,
+       "bias": 0.6,
        "mae": 2.8,
        "median_bias": 1.0,
-       "n": 127
+       "n": 136
       },
       "icon_seamless": {
-       "bias": 1.2,
+       "bias": 1.1,
        "mae": 2.8,
        "median_bias": 1.0,
-       "n": 127
+       "n": 136
       },
       "meteofrance_seamless": {
-       "bias": 0.9,
+       "bias": 0.8,
        "mae": 2.8,
        "median_bias": 1.0,
-       "n": 127
+       "n": 136
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 127,
+      "accuracy_pct": 98,
+      "both_no": 133,
       "both_yes": 0,
-      "n": 127,
+      "n": 136,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 3
      },
-     "wind_dir_deg_mae": 23,
+     "wind_dir_deg_mae": 21,
      "wind_mph": {
-      "bias": 0.8,
+      "bias": 0.7,
       "mae": 2.7,
       "median_bias": 1.0,
-      "n": 127
+      "n": 136
      }
     }
    },
@@ -2517,123 +2533,123 @@
       "n": 0
      },
      "gust_mph_when_reported": {
-      "bias": -5.6,
-      "mae": 5.6,
-      "median_bias": -4.5,
-      "n": 18
+      "bias": -6.9,
+      "mae": 6.9,
+      "median_bias": -6.0,
+      "n": 28
      },
-     "hours": 112,
+     "hours": 142,
      "jumpable": {
-      "accuracy_pct": 70,
-      "both_no": 14,
-      "both_yes": 64,
-      "n": 112,
-      "said_no_but_yes": 30,
-      "said_yes_but_no": 4
+      "accuracy_pct": 68,
+      "both_no": 30,
+      "both_yes": 66,
+      "n": 142,
+      "said_no_but_yes": 38,
+      "said_yes_but_no": 8
      },
      "low_base_under_2000": {
       "n": 0
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
-       "bias": -7.4,
-       "mae": 7.4,
-       "median_bias": -7.0,
-       "n": 18
+       "bias": -9.6,
+       "mae": 9.6,
+       "median_bias": -9.0,
+       "n": 28
       },
       "gfs_seamless": {
-       "bias": -5.6,
-       "mae": 5.6,
-       "median_bias": -3.0,
-       "n": 18
+       "bias": -6.9,
+       "mae": 6.9,
+       "median_bias": -4.0,
+       "n": 28
       },
       "icon_seamless": {
-       "bias": -3.4,
-       "mae": 3.6,
-       "median_bias": -3.0,
-       "n": 18
+       "bias": -4.9,
+       "mae": 5.0,
+       "median_bias": -4.0,
+       "n": 28
       },
       "meteofrance_seamless": {
-       "bias": -5.4,
-       "mae": 5.4,
+       "bias": -4.8,
+       "mae": 4.8,
        "median_bias": -5.0,
-       "n": 16
+       "n": 23
       }
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": -4.1,
-       "mae": 5.1,
+       "bias": -4.9,
+       "mae": 5.7,
        "median_bias": -6.0,
-       "n": 112
+       "n": 142
       },
       "gfs_seamless": {
-       "bias": -5.1,
-       "mae": 5.9,
-       "median_bias": -6.0,
-       "n": 112
+       "bias": -5.5,
+       "mae": 6.1,
+       "median_bias": -7.0,
+       "n": 142
       },
       "icon_seamless": {
-       "bias": -2.7,
-       "mae": 3.4,
-       "median_bias": -3.0,
-       "n": 112
+       "bias": -3.2,
+       "mae": 3.8,
+       "median_bias": -3.5,
+       "n": 142
       },
       "meteofrance_seamless": {
-       "bias": -2.8,
-       "mae": 3.3,
+       "bias": -3.0,
+       "mae": 3.5,
        "median_bias": -4.0,
-       "n": 103
+       "n": 124
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 112,
+      "accuracy_pct": 85,
+      "both_no": 121,
       "both_yes": 0,
-      "n": 112,
+      "n": 142,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 21
      },
-     "wind_dir_deg_mae": 14,
+     "wind_dir_deg_mae": 12,
      "wind_mph": {
-      "bias": -3.7,
-      "mae": 4.2,
-      "median_bias": -5.0,
-      "n": 112
+      "bias": -4.2,
+      "mae": 4.6,
+      "median_bias": -5.5,
+      "n": 142
      }
     },
     "EGDY": {
      "cloud_pct": {
-      "bias": -17,
-      "mae": 34,
-      "median_bias": -11,
-      "n": 269
+      "bias": -9,
+      "mae": 28,
+      "median_bias": -3,
+      "n": 272
      },
      "cloudbase_ft": {
-      "bias": -11,
-      "mae": 1026,
+      "bias": -21,
+      "mae": 968,
       "median_bias": 64,
-      "n": 200
+      "n": 223
      },
      "gust_mph_when_reported": {
       "n": 0
      },
-     "hours": 269,
+     "hours": 272,
      "jumpable": {
-      "accuracy_pct": 54,
-      "both_no": 129,
-      "both_yes": 15,
-      "n": 269,
-      "said_no_but_yes": 57,
-      "said_yes_but_no": 68
+      "accuracy_pct": 57,
+      "both_no": 137,
+      "both_yes": 17,
+      "n": 272,
+      "said_no_but_yes": 75,
+      "said_yes_but_no": 43
      },
      "low_base_under_2000": {
-      "accuracy_pct": 51,
-      "both_no": 25,
-      "both_yes": 112,
-      "n": 269,
-      "said_no_but_yes": 70,
-      "said_yes_but_no": 62
+      "accuracy_pct": 54,
+      "both_no": 30,
+      "both_yes": 118,
+      "n": 272,
+      "said_no_but_yes": 47,
+      "said_yes_but_no": 77
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
@@ -2651,78 +2667,78 @@
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": 0.8,
-       "mae": 3.4,
-       "median_bias": 1.0,
-       "n": 269
-      },
-      "gfs_seamless": {
-       "bias": 0.4,
+       "bias": 1.1,
        "mae": 3.1,
        "median_bias": 1.0,
-       "n": 269
+       "n": 272
+      },
+      "gfs_seamless": {
+       "bias": 0.6,
+       "mae": 2.8,
+       "median_bias": 1.0,
+       "n": 272
       },
       "icon_seamless": {
-       "bias": 1.4,
+       "bias": 1.8,
        "mae": 3.4,
-       "median_bias": 1.0,
-       "n": 269
+       "median_bias": 1.5,
+       "n": 272
       },
       "meteofrance_seamless": {
        "bias": 2.4,
-       "mae": 3.3,
+       "mae": 3.4,
        "median_bias": 2.0,
-       "n": 202
+       "n": 205
       }
      },
      "rain": {
-      "accuracy_pct": 100,
-      "both_no": 269,
+      "accuracy_pct": 92,
+      "both_no": 251,
       "both_yes": 0,
-      "n": 269,
+      "n": 272,
       "said_no_but_yes": 0,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 21
      },
-     "wind_dir_deg_mae": 22,
+     "wind_dir_deg_mae": 20,
      "wind_mph": {
-      "bias": 1.1,
-      "mae": 3.0,
+      "bias": 1.3,
+      "mae": 2.9,
       "median_bias": 1.0,
-      "n": 269
+      "n": 272
      }
     },
     "EGTE": {
      "cloud_pct": {
-      "bias": -12,
-      "mae": 31,
-      "median_bias": -5,
-      "n": 269
+      "bias": -4,
+      "mae": 24,
+      "median_bias": -1,
+      "n": 272
      },
      "cloudbase_ft": {
-      "bias": 94,
-      "mae": 967,
-      "median_bias": 235,
-      "n": 213
+      "bias": 82,
+      "mae": 924,
+      "median_bias": 135,
+      "n": 236
      },
      "gust_mph_when_reported": {
       "n": 0
      },
-     "hours": 269,
+     "hours": 272,
      "jumpable": {
-      "accuracy_pct": 52,
-      "both_no": 113,
-      "both_yes": 28,
-      "n": 269,
-      "said_no_but_yes": 73,
-      "said_yes_but_no": 55
+      "accuracy_pct": 58,
+      "both_no": 130,
+      "both_yes": 29,
+      "n": 272,
+      "said_no_but_yes": 82,
+      "said_yes_but_no": 31
      },
      "low_base_under_2000": {
-      "accuracy_pct": 52,
-      "both_no": 33,
-      "both_yes": 106,
-      "n": 269,
-      "said_no_but_yes": 62,
-      "said_yes_but_no": 68
+      "accuracy_pct": 57,
+      "both_no": 35,
+      "both_yes": 119,
+      "n": 272,
+      "said_no_but_yes": 42,
+      "said_yes_but_no": 76
      },
      "models_gust_mph_when_reported": {
       "ecmwf_ifs025": {
@@ -2740,78 +2756,78 @@
      },
      "models_wind_mph": {
       "ecmwf_ifs025": {
-       "bias": 0.0,
-       "mae": 2.8,
+       "bias": -0.1,
+       "mae": 2.7,
        "median_bias": 0.0,
-       "n": 269
+       "n": 272
       },
       "gfs_seamless": {
-       "bias": -0.3,
-       "mae": 2.8,
+       "bias": -0.5,
+       "mae": 2.7,
        "median_bias": -1.0,
-       "n": 269
+       "n": 272
       },
       "icon_seamless": {
-       "bias": 0.6,
+       "bias": 0.7,
        "mae": 2.4,
        "median_bias": 1.0,
-       "n": 269
+       "n": 272
       },
       "meteofrance_seamless": {
-       "bias": 1.2,
-       "mae": 2.3,
+       "bias": 1.0,
+       "mae": 2.1,
        "median_bias": 1.0,
-       "n": 202
+       "n": 205
       }
      },
      "rain": {
-      "accuracy_pct": 97,
-      "both_no": 260,
+      "accuracy_pct": 89,
+      "both_no": 242,
       "both_yes": 0,
-      "n": 269,
+      "n": 272,
       "said_no_but_yes": 9,
-      "said_yes_but_no": 0
+      "said_yes_but_no": 21
      },
-     "wind_dir_deg_mae": 29,
+     "wind_dir_deg_mae": 27,
      "wind_mph": {
-      "bias": 0.3,
+      "bias": 0.2,
       "mae": 2.2,
       "median_bias": 0.0,
-      "n": 269
+      "n": 272
      }
     }
    },
    "days": {
     "lead_0_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 38,
-      "both_no": 2,
+      "accuracy_pct": 50,
+      "both_no": 4,
       "both_yes": 1,
-      "n": 8,
+      "n": 10,
       "said_no_but_yes": 4,
       "said_yes_but_no": 1
      },
      "jump_pct": {
-      "bias": -25.0,
-      "mae": 43.8,
-      "median_bias": -35.0,
-      "n": 8
+      "bias": -24.4,
+      "mae": 39.4,
+      "median_bias": -22.0,
+      "n": 10
      }
     },
     "lead_1_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 67,
-      "both_no": 4,
+      "accuracy_pct": 88,
+      "both_no": 14,
       "both_yes": 0,
-      "n": 6,
+      "n": 16,
       "said_no_but_yes": 0,
       "said_yes_but_no": 2
      },
      "jump_pct": {
-      "bias": 23.0,
-      "mae": 23.7,
-      "median_bias": 12.0,
-      "n": 6
+      "bias": -5.1,
+      "mae": 22.6,
+      "median_bias": -22.0,
+      "n": 16
      }
     },
     "lead_2_days": {
@@ -2832,50 +2848,50 @@
     },
     "lead_3_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 0,
-      "both_no": 0,
+      "accuracy_pct": 33,
+      "both_no": 2,
       "both_yes": 0,
       "n": 6,
       "said_no_but_yes": 4,
-      "said_yes_but_no": 2
+      "said_yes_but_no": 0
      },
      "jump_pct": {
-      "bias": -34.0,
-      "mae": 84.7,
+      "bias": -66.7,
+      "mae": 66.7,
       "median_bias": -78.0,
       "n": 6
      }
     },
     "lead_4_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 25,
-      "both_no": 1,
+      "accuracy_pct": 83,
+      "both_no": 5,
       "both_yes": 0,
-      "n": 4,
+      "n": 6,
       "said_no_but_yes": 1,
-      "said_yes_but_no": 2
+      "said_yes_but_no": 0
      },
      "jump_pct": {
-      "bias": 47.5,
-      "mae": 64.0,
-      "median_bias": 61.5,
-      "n": 4
+      "bias": -9.0,
+      "mae": 16.7,
+      "median_bias": -11.0,
+      "n": 6
      }
     },
     "lead_5_days": {
      "day_verdict_50pct": {
-      "accuracy_pct": 33,
+      "accuracy_pct": 50,
       "both_no": 2,
       "both_yes": 0,
-      "n": 6,
+      "n": 4,
       "said_no_but_yes": 2,
-      "said_yes_but_no": 2
+      "said_yes_but_no": 0
      },
      "jump_pct": {
-      "bias": 7.5,
-      "mae": 59.2,
-      "median_bias": -13.5,
-      "n": 6
+      "bias": -38.8,
+      "mae": 38.8,
+      "median_bias": -38.5,
+      "n": 4
      }
     },
     "lead_6_days": {
@@ -2896,144 +2912,144 @@
     },
     "overall": {
      "day_verdict_50pct": {
-      "accuracy_pct": 38,
-      "both_no": 13,
+      "accuracy_pct": 63,
+      "both_no": 31,
       "both_yes": 3,
-      "n": 42,
+      "n": 54,
       "said_no_but_yes": 13,
-      "said_yes_but_no": 13
+      "said_yes_but_no": 7
      },
      "jump_pct": {
-      "bias": 3.5,
-      "mae": 51.5,
-      "median_bias": 2.0,
-      "n": 42
+      "bias": -14.1,
+      "mae": 36.4,
+      "median_bias": -22.0,
+      "n": 54
      }
     }
    },
    "dunkeswell_est_base": {
     "EGDY": {
-     "bias": -851,
-     "mae": 851,
-     "median_bias": -336,
-     "n": 13
+     "bias": -898,
+     "mae": 898,
+     "median_bias": -1036,
+     "n": 16
     },
     "EGTE": {
-     "bias": -708,
-     "mae": 708,
-     "median_bias": -215,
-     "n": 14
+     "bias": -765,
+     "mae": 765,
+     "median_bias": -365,
+     "n": 17
     },
     "forecast": {
-     "bias": -593,
-     "mae": 636,
-     "median_bias": -500,
-     "n": 14
+     "bias": -741,
+     "mae": 776,
+     "median_bias": -700,
+     "n": 17
     },
-    "hours_with_estimate": 14
+    "hours_with_estimate": 17
    },
    "overall": {
     "cloud_pct": {
-     "bias": -15,
-     "mae": 32,
-     "median_bias": -11,
-     "n": 538
+     "bias": -7,
+     "mae": 26,
+     "median_bias": -3,
+     "n": 544
     },
     "cloudbase_ft": {
-     "bias": 43,
-     "mae": 995,
+     "bias": 32,
+     "mae": 945,
      "median_bias": 135,
-     "n": 413
+     "n": 459
     },
     "gust_mph_when_reported": {
-     "bias": -5.6,
-     "mae": 5.6,
-     "median_bias": -4.5,
-     "n": 18
+     "bias": -6.9,
+     "mae": 6.9,
+     "median_bias": -6.0,
+     "n": 28
     },
-    "hours": 650,
+    "hours": 686,
     "jumpable": {
-     "accuracy_pct": 53,
-     "both_no": 242,
-     "both_yes": 43,
-     "n": 538,
-     "said_no_but_yes": 130,
-     "said_yes_but_no": 123
+     "accuracy_pct": 58,
+     "both_no": 267,
+     "both_yes": 46,
+     "n": 544,
+     "said_no_but_yes": 157,
+     "said_yes_but_no": 74
     },
     "low_base_under_2000": {
-     "accuracy_pct": 51,
-     "both_no": 58,
-     "both_yes": 218,
-     "n": 538,
-     "said_no_but_yes": 132,
-     "said_yes_but_no": 130
+     "accuracy_pct": 56,
+     "both_no": 65,
+     "both_yes": 237,
+     "n": 544,
+     "said_no_but_yes": 89,
+     "said_yes_but_no": 153
     },
     "models_gust_mph_when_reported": {
      "ecmwf_ifs025": {
-      "bias": -7.4,
-      "mae": 7.4,
-      "median_bias": -7.0,
-      "n": 18
+      "bias": -9.6,
+      "mae": 9.6,
+      "median_bias": -9.0,
+      "n": 28
      },
      "gfs_seamless": {
-      "bias": -5.6,
-      "mae": 5.6,
-      "median_bias": -3.0,
-      "n": 18
+      "bias": -6.9,
+      "mae": 6.9,
+      "median_bias": -4.0,
+      "n": 28
      },
      "icon_seamless": {
-      "bias": -3.4,
-      "mae": 3.6,
-      "median_bias": -3.0,
-      "n": 18
+      "bias": -4.9,
+      "mae": 5.0,
+      "median_bias": -4.0,
+      "n": 28
      },
      "meteofrance_seamless": {
-      "bias": -5.4,
-      "mae": 5.4,
+      "bias": -4.8,
+      "mae": 4.8,
       "median_bias": -5.0,
-      "n": 16
+      "n": 23
      }
     },
     "models_wind_mph": {
      "ecmwf_ifs025": {
-      "bias": -0.3,
-      "mae": 3.4,
+      "bias": -0.6,
+      "mae": 3.5,
       "median_bias": 0.0,
-      "n": 650
+      "n": 686
      },
      "gfs_seamless": {
-      "bias": -0.8,
+      "bias": -1.1,
       "mae": 3.4,
       "median_bias": -1.0,
-      "n": 650
+      "n": 686
      },
      "icon_seamless": {
-      "bias": 0.4,
-      "mae": 3.0,
+      "bias": 0.3,
+      "mae": 3.1,
       "median_bias": 0.0,
-      "n": 650
+      "n": 686
      },
      "meteofrance_seamless": {
-      "bias": 0.9,
+      "bias": 0.6,
       "mae": 2.9,
-      "median_bias": 1.0,
-      "n": 507
+      "median_bias": 0.0,
+      "n": 534
      }
     },
     "rain": {
-     "accuracy_pct": 99,
-     "both_no": 641,
+     "accuracy_pct": 90,
+     "both_no": 614,
      "both_yes": 0,
-     "n": 650,
+     "n": 686,
      "said_no_but_yes": 9,
-     "said_yes_but_no": 0
+     "said_yes_but_no": 63
     },
-    "wind_dir_deg_mae": 23,
+    "wind_dir_deg_mae": 21,
     "wind_mph": {
-     "bias": -0.1,
-     "mae": 2.9,
+     "bias": -0.3,
+     "mae": 3.0,
      "median_bias": 0.0,
-     "n": 650
+     "n": 686
     }
    }
   }
