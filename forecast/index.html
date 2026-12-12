@@ -1,10 +1,24 @@
 <!-- ========================================================================= -->
-<!-- REVISION: v5.4                                                            -->
+<!-- REVISION: v5.5                                                            -->
 <!-- SYSTEM: RichBot - Skydive Southwest Flight Line Forecast                  -->
 <!-- TARGET FILE: forecast/index.html                                          -->
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v5.5 (2026-12-12) - outlook text only (JUMP % and colours unchanged)    -->
+<!--   - Rewrote the plain-English outlook so it reads like someone explaining -->
+<!--     the day: a verdict first ("Not a jump day", "Looks jumpable from 8am   -->
+<!--     until about 4pm"), then the reason either side of the window.         -->
+<!--   - "Low cloud" and "heavy cloud" are no longer listed together; cloud    -->
+<!--     that lasts all day is named once ("low cloud all day, with rain until -->
+<!--     about 10am and fog from 11am until sunset").                          -->
+<!--   - One-hour flickers no longer split the day: a lone clear hour is a     -->
+<!--     "short break, but don't count on it"; a lone bad hour in a good spell -->
+<!--     is "Watch for rain around midday". Two equal windows are both named.  -->
+<!--   - Wording follows the JUMP %: windows averaging under 60 say "Might be  -->
+<!--     jumpable" / "marginal" instead of "Looks jumpable".                   -->
+<!--   - Text is built by writeOutlook(hours, opts), which uses no page        -->
+<!--     globals, so it can be tested on its own.                              -->
 <!-- 2026-12-08 (display only, revision and JUMP % unchanged)                 -->
 <!--   - Added "Jumpable Days This Year": a header chip (X of Y days) and a  -->
 <!--     panel splitting it by weekday and month, from actual Exeter and     -->
@@ -860,8 +874,9 @@
             return { issues, score: Math.max(0, score) };
         }
 
-        // Plain-English day summary for office staff: says how the day looks, what the
-        // problems are and when, and when the best window is. Same thresholds as the scoring.
+        // Plain-English day summary for office staff, written the way you'd explain the
+        // day to someone over the phone: a verdict first, then when to jump and why not
+        // the rest of the time. Same thresholds as the scoring (assessHour).
         function generateTimedOutlookSummary(dayIndex, hourly) {
             const daily = globalWeatherData.daily;
             const targetDateStr = daily.time[dayIndex];
@@ -873,114 +888,173 @@
                 sunsetHour = new Date(daily.sunset[dayIndex]).getHours();
             }
 
-            // ---- 1. One record per daylight hour ----
+            // One record per daylight hour
             const hours = [];
             for (let h = dayStart; h < Math.min(dayStart + 11, hourly.time.length); h++) {
                 const hourNum = parseInt(hourly.time[h].split('T')[1].split(':')[0]);
                 if (hourNum > sunsetHour) continue;
-
                 const d = getHourData(h);
-
-                const { issues } = assessHour(d);
-
-                hours.push({ hour: hourNum, issues, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
+                const { issues, score } = assessHour(d);
+                hours.push({ hour: hourNum, issues, score, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
             }
-            if (hours.length === 0) return 'No forecast available for this day.';
 
-            // ---- 2. Wording helpers ----
-            const fmtHour = (h) => `${((h + 11) % 12) + 1}${h >= 12 ? 'pm' : 'am'}`;
-            // A run that reaches the sunset hour ends at sunset, not an hour that is already dark
-            const reachesSunset = (x) => x.hour >= sunsetHour;
-            const fmtRange = (a, b) => `${fmtHour(a.hour)} until ${reachesSunset(b) ? 'sunset' : 'about ' + fmtHour(b.hour + 1)}`;
-            const fmtTo = (a, b) => `${fmtHour(a.hour)} to ${reachesSunset(b) ? 'sunset' : fmtHour(b.hour + 1)}`;
-            const issueWords = {
-                wind: 'strong winds',
-                rain: 'rain',
-                cloud: 'heavy cloud',
-                lowbase: 'low cloud',
-                fog: 'fog or mist',
-                vis: 'poor visibility'
+            return writeOutlook(hours, { sunsetHour, wind: dispWind, unit: windUnitLabel(), affLimit: dispWind(CONFIG.affWindLimitMph) });
+        }
+
+        // Turns the hour records into a few flowing sentences. No page globals, so it can
+        // be tested on its own. opts: sunsetHour, wind (mph -> shown value), unit, affLimit.
+        function writeOutlook(hours, opts) {
+            if (hours.length === 0) return 'No forecast available for this day.';
+            const { sunsetHour } = opts;
+            const fmtWind = opts.wind || (v => Math.round(v));
+            const unit = opts.unit || 'mph';
+            const first = hours[0].hour;
+            const last = hours[hours.length - 1].hour;
+
+            // ---- Times ----
+            const clock = (h) => h === 12 ? 'midday' : `${((h + 11) % 12) + 1}${h >= 12 ? 'pm' : 'am'}`;
+            const endsAtSunset = (s) => s.end >= sunsetHour;
+            // When a spell happens, as a phrase that follows the thing it describes
+            const when = (s) => {
+                const fromStart = s.start <= first;
+                const toEnd = endsAtSunset(s);
+                const stop = s.end + 1;              // spell covers start..end inclusive
+                if (fromStart && s.end >= last) return 'all day';
+                if (s.start === s.end) return `around ${clock(s.start)}`;
+                if (fromStart) return `until about ${clock(stop)}`;
+                if (toEnd) return `from ${clock(s.start)} until sunset`;
+                return `from ${clock(s.start)} to about ${clock(stop)}`;
             };
-            const joinList = (items) => {
-                if (items.length <= 1) return items.join('');
-                return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+            const around = (h) => `around ${clock(h)}`;
+            // A jumping window says where it starts, even from first light
+            const windowWhen = (s) => (s.start <= first && !endsAtSunset(s)) ? `from ${clock(s.start)} until about ${clock(s.end + 1)}` : when(s);
+
+            // ---- Words ----
+            const joinList = (items) => items.length <= 1 ? items.join('')
+                : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+            const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+            // Low base and heavy cloud are the same thing to the office: cloud in the way
+            const causeOf = (k) => ({ wind: 'wind', rain: 'rain', fog: 'fog', vis: 'murk', lowbase: 'low', cloud: 'thick' })[k];
+            const causeWords = { wind: 'strong winds', rain: 'rain', fog: 'fog', murk: 'poor visibility', low: 'low cloud', thick: 'thick cloud' };
+            const causePriority = ['wind', 'rain', 'fog', 'murk', 'low', 'thick'];
+            // Main causes of a set of hours, most hours first, at most `max`
+            const causes = (list, max) => {
+                const count = {};
+                list.forEach(x => new Set(x.issues.map(causeOf)).forEach(c => { count[c] = (count[c] || 0) + 1; }));
+                if (count.low && count.thick) { count.low = Math.max(count.low, count.thick); delete count.thick; }
+                if (count.fog && count.murk) { count.fog = Math.max(count.fog, count.murk); delete count.murk; }
+                return Object.keys(count)
+                    .sort((a, b) => count[b] - count[a] || causePriority.indexOf(a) - causePriority.indexOf(b))
+                    .slice(0, max)
+                    .map(c => causeWords[c]);
             };
-            const compass = (deg) => {
-                const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-                return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
-            };
-            const describeWind = (slice) => {
-                const avg = Math.round(slice.reduce((s, x) => s + x.ws, 0) / slice.length);
-                const maxGust = Math.max(...slice.map(x => x.wg));
-                const sx = slice.reduce((s, x) => s + Math.sin(x.dir * Math.PI / 180), 0);
-                const cy = slice.reduce((s, x) => s + Math.cos(x.dir * Math.PI / 180), 0);
+            const compass = (deg) => ['northerly', 'north-easterly', 'easterly', 'south-easterly', 'southerly', 'south-westerly', 'westerly', 'north-westerly'][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+            const describeWind = (list) => {
+                const avg = Math.round(list.reduce((s, x) => s + x.ws, 0) / list.length);
+                const maxGust = Math.max(...list.map(x => x.wg));
+                const sx = list.reduce((s, x) => s + Math.sin(x.dir * Math.PI / 180), 0);
+                const cy = list.reduce((s, x) => s + Math.cos(x.dir * Math.PI / 180), 0);
                 const dir = compass((Math.atan2(sx, cy) * 180 / Math.PI + 360) % 360);
                 const strength = avg <= 8 ? 'light' : (avg <= 15 ? 'moderate' : 'fresh');
-                const gustBit = maxGust >= avg + 6 ? `, gusting to ${dispWind(maxGust)} ${windUnitLabel()}` : '';
-                return `${strength} winds from the ${dir} (around ${dispWind(avg)} ${windUnitLabel()}${gustBit})`;
+                const gustBit = maxGust >= avg + 6 ? `, gusting to ${fmtWind(maxGust)}` : '';
+                return `${strength} ${dir} winds (around ${fmtWind(avg)} ${unit}${gustBit})`;
             };
-            const describeSky = (slice) => {
-                const avg = slice.reduce((s, x) => s + x.cloudCover, 0) / slice.length;
+            const describeSky = (list) => {
+                const avg = list.reduce((s, x) => s + x.cloudCover, 0) / list.length;
                 if (avg < 25) return 'mostly clear skies';
                 if (avg < 60) return 'some cloud about';
                 return 'quite a lot of cloud';
             };
 
-            // ---- 3. Split the day into "problem" runs and "good" runs ----
-            const badRuns = [];
-            let bestRun = null;
-            let cur = null;
-            let curGood = null;
-            hours.forEach((x, i) => {
-                const consecutive = i > 0 && x.hour === hours[i - 1].hour + 1;
-                if (x.issues.length) {
-                    if (!cur || !consecutive) { cur = { start: x, end: x, issues: new Set() }; badRuns.push(cur); }
-                    cur.end = x;
-                    x.issues.forEach(k => cur.issues.add(k));
-                    curGood = null;
-                } else {
-                    cur = null;
-                    if (!curGood || !consecutive) curGood = { items: [] };
-                    curGood.items.push(x);
-                    if (!bestRun || curGood.items.length > bestRun.items.length) bestRun = curGood;
-                }
+            // ---- Split the day into good and bad spells, ignoring one-hour flickers ----
+            let spells = [];
+            hours.forEach(x => {
+                const good = x.issues.length === 0;
+                const prev = spells[spells.length - 1];
+                if (prev && prev.good === good && x.hour === prev.end + 1) { prev.end = x.hour; prev.items.push(x); }
+                else spells.push({ good, start: x.hour, end: x.hour, items: [x] });
             });
+            // A single good hour between bad ones isn't a real window: note it as a "brief break".
+            // A single bad hour inside a good spell is noted as a "blip" rather than splitting it.
+            const breaks = [];
+            const blips = [];
+            spells.forEach((s, i) => {
+                if (s.items.length !== 1 || spells.length === 1) return;
+                const before = spells[i - 1], after = spells[i + 1];
+                if (s.good && (!before || !before.good) && (!after || !after.good)) { s.good = false; s.wasBreak = true; breaks.push(s.start); }
+                else if (!s.good && before && after && before.good && after.good) { s.good = true; blips.push(s); }
+            });
+            const merged = [];
+            spells.forEach(s => {
+                const prev = merged[merged.length - 1];
+                if (prev && prev.good === s.good) { prev.end = s.end; prev.items.push(...s.items); }
+                else merged.push({ good: s.good, start: s.start, end: s.end, items: [...s.items] });
+            });
+            spells = merged;
+            const badItems = (s) => s.items.filter(x => x.issues.length);
+            const goodItems = (s) => s.items.filter(x => x.issues.length === 0);
+            const goodSpells = spells.filter(s => s.good);
+            const badSpells = spells.filter(s => !s.good);
+            // Hours can pass every rule and still score low (cloudy, or an estimated base):
+            // keep the wording as cautious as the JUMP %.
+            const confident = (list) => list.reduce((n, x) => n + (x.score ?? 100), 0) / list.length >= 60;
+            const blipText = () => blips.length === 0 ? ''
+                : ` Watch for ${joinList(blips.map(b => `${causes(b.items, 1)[0]} ${around(b.start)}`))}.`;
 
-            // ---- 4. Build the sentences ----
-            const lines = [];
-
-            if (badRuns.length === 0) {
-                lines.push(`Conditions look fine all day with ${describeWind(hours)} and ${describeSky(hours)}.`);
+            // ---- Main sentences ----
+            let main;
+            if (goodSpells.length === 0) {
+                // Not a jump day. Say what lasts all day once, then what comes and goes, and when.
+                const all = hours.filter(x => x.issues.length);
+                const named = causes(all, 6);
+                const has = (x, w) => causes([x], 6).includes(w);
+                const allDay = named.filter(w => all.every(x => has(x, w)));
+                const comesAndGoes = named.filter(w => !allDay.includes(w)).slice(0, Math.max(1, 3 - allDay.length)).map(w => {
+                    const hrs = all.filter(x => has(x, w)).map(x => x.hour);
+                    return { w, start: Math.min(...hrs), end: Math.max(...hrs) };
+                }).sort((p, q) => p.start - q.start);
+                const spellText = joinList(comesAndGoes.map(c => `${c.w} ${when(c)}`));
+                if (comesAndGoes.length === 0) main = `Not a jump day, with ${joinList(allDay.slice(0, 3))} all day.`;
+                else if (allDay.length) main = `Not a jump day: ${joinList(allDay.slice(0, 2))} all day, with ${spellText}.`;
+                else main = `Not a jump day, with ${spellText}.`;
+                if (breaks.length) main += ` There may be a short break ${around(breaks[0])}, but don't count on it.`;
+            } else if (badSpells.length === 0) {
+                // Good all day (perhaps with a one-hour blip)
+                main = `${confident(hours) ? 'Looks good for jumping all day' : 'Possibly jumpable all day, but marginal'}, with ${describeWind(goodItems(goodSpells[0]))} and ${describeSky(hours)}.` + blipText();
             } else {
-                let prevNames = null;
-                const parts = badRuns.map(r => {
-                    const order = ['wind', 'rain', 'fog', 'vis', 'lowbase', 'cloud'];
-                    const names = joinList(order.filter(k => r.issues.has(k)).map(k => issueWords[k]));
-                    const whole = r.start === hours[0] && r.end === hours[hours.length - 1];
-                    const again = prevNames === names;
-                    prevNames = names;
-                    return `${names}${again ? ' again' : ''} ${whole ? 'all day' : 'from ' + fmtRange(r.start, r.end)}`;
-                });
-                lines.push(`Expect ${parts.join(', then ')}.`);
-
-                if (bestRun && bestRun.items.length >= 2) {
-                    const a = bestRun.items[0];
-                    const b = bestRun.items[bestRun.items.length - 1];
-                    lines.push(`Best window is roughly ${fmtTo(a, b)}, with ${describeWind(bestRun.items)}.`);
-                } else if (bestRun) {
-                    lines.push(`Only a brief gap around ${fmtHour(bestRun.items[0].hour)}.`);
+                // Mixed: lead with the best window, then say what happens either side of it
+                const best = goodSpells.reduce((a, b) => goodItems(b).length > goodItems(a).length ? b : a);
+                const others = goodSpells.filter(s => s !== best && goodItems(s).length >= 2);
+                const summary = (list) => joinList(causes(list.flatMap(badItems), 2));
+                if (others.length && goodItems(best).length < hours.length / 2) {
+                    // Two similar windows: name both rather than picking one
+                    const pair = [best, others[0]].sort((p, q) => p.start - q.start);
+                    main = `Two ${confident(pair.flatMap(goodItems)) ? 'possible' : 'marginal'} windows for jumping, ${windowWhen(pair[0])} and ${windowWhen(pair[1])}, with ${describeWind(pair.flatMap(goodItems))}.`;
+                    main += ` Expect ${summary(badSpells)} the rest of the time.`;
                 } else {
-                    lines.push('No decent gap in the weather expected.');
+                    const lead = !confident(goodItems(best)) ? 'Might be jumpable'
+                        : goodItems(best).length >= hours.length / 2 ? 'Looks jumpable'
+                        : goodItems(best).length <= 2 ? 'Only a short window for jumping,' : 'Best chance of jumping is';
+                    main = `${lead} ${windowWhen(best)}, with ${describeWind(goodItems(best))}.`;
+
+                    const b = summary(spells.filter(s => !s.good && s.end < best.start));
+                    const a = summary(spells.filter(s => !s.good && s.start > best.end));
+                    if (b && a && b === a) main += ` Expect ${b} either side of that.`;
+                    else if (b && a) main += ` Expect ${b} before then, and ${a} after.`;
+                    else if (b) main += ` Before that, expect ${b}.`;
+                    else if (a) main += ` After that, expect ${a}.`;
+                    if (others.length) main += ` There's also a possible window ${windowWhen(others[0])}.`;
                 }
+                main += blipText();
             }
 
-            // Hours scored at half because the estimated base can't say where the cloud is
-            if (hours.some(x => x.unknownBase && x.issues.length === 0)) {
-                lines.push('Cloudbase is only estimated this far ahead, so treat this day as uncertain.');
-            }
-
-            // ---- 5. AFF students (wind limit only) ----
+            // ---- Notes for the office ----
+            const notes = [];
             const jumpable = hours.filter(x => x.issues.length === 0);
+            if (jumpable.some(x => x.unknownBase)) {
+                notes.push("This far ahead the cloudbase is only an estimate, so treat this day as uncertain.");
+            }
+            // AFF students (wind limit only)
             if (jumpable.length > 0 && !jumpable.every(x => x.affOk)) {
                 let bestAff = null, run = null;
                 hours.forEach((x, i) => {
@@ -994,15 +1068,14 @@
                     }
                 });
                 if (!bestAff) {
-                    lines.push(`Too windy for AFF students (over ${dispWind(CONFIG.affWindLimitMph)} ${windUnitLabel()}).`);
-                } else if (bestAff.length === 1) {
-                    lines.push(`AFF students: only around ${fmtHour(bestAff[0].hour)}.`);
+                    notes.push(`Too windy for AFF students (over ${opts.affLimit || 17} ${unit}).`);
                 } else {
-                    lines.push(`AFF students: roughly ${fmtTo(bestAff[0], bestAff[bestAff.length - 1])}.`);
+                    const s = { start: bestAff[0].hour, end: bestAff[bestAff.length - 1].hour };
+                    notes.push(`Calm enough for AFF students only ${when(s)}.`);
                 }
             }
 
-            return lines
+            return [main, notes.join(' ')].filter(Boolean)
                 .map((l, i) => `<span style="display:block;${i > 0 ? ' margin-top:0.3rem;' : ''}">${l}</span>`)
                 .join('');
         }
