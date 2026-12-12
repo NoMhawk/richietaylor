@@ -5,6 +5,12 @@
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- 2026-12-12 (display only, revision and JUMP % unchanged)                 -->
+<!--   - 7-day cards in a row now line up: the hourly table and Outlook box    -->
+<!--     start at the same height on every card, even when a day has fewer    -->
+<!--     warning badges (CSS subgrid; older browsers keep the old layout).    -->
+<!--   - CONFIG.revision set to v5.5 to match the REVISION line (missed in    -->
+<!--     v5.5), so the header badge and accuracy snapshots say v5.5.          -->
 <!-- v5.5 (2026-12-12) - outlook text only (JUMP % and colours unchanged)    -->
 <!--   - Rewrote the plain-English outlook so it reads like someone explaining -->
 <!--     the day: a verdict first ("Not a jump day", "Looks jumpable from 8am   -->
@@ -223,6 +229,12 @@
         @media(min-width: 1400px) { .outlook-days-grid { grid-template-columns: repeat(7, 1fr); } }
 
         .outlook-day-card { border: 2px solid var(--border-color); border-radius: 1rem; padding: 0.85rem; display: flex; flex-direction: column; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05); height: 100%; }
+        /* Line up the parts of every card in a row (title, badges, table, outlook), even when
+           one day has fewer warning badges: each card uses the grid's rows (subgrid). */
+        @supports (grid-template-rows: subgrid) {
+            .outlook-day-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; height: auto; }
+            .outlook-day-card .card-top-content { display: contents; }
+        }
         .outlook-day-card:hover { border-color: var(--accent-sky); box-shadow: 0 4px 6px rgba(0,0,0,0.08); }
         .outlook-day-card.active { border-color: var(--accent-sky); box-shadow: 0 0 15px rgba(2, 132, 199, 0.2); }
 
@@ -287,7 +299,7 @@
     <!-- [SECTION: CONFIGURATION & SETTINGS BLOCK] -->
     <script>
         const CONFIG = {
-            revision: "v5.4",
+            revision: "v5.5",
             systemName: "RichBot",
             locationName: "Skydive Southwest, Dunkeswell Airfield",
             latitude: 50.880,
