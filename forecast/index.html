@@ -5,6 +5,8 @@
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- 2026-12-18 (label only, revision unchanged)                            -->
+<!--   - Live panel: the Davis station is now labelled "Flight School".      -->
 <!-- v5.6 (2026-12-18) - JUMP % and averaged wind unchanged                   -->
 <!--   - New "Live at Dunkeswell" panel at the top: the latest reading from   -->
 <!--     the airfield's Davis station and from the Met Office's own station   -->
@@ -1649,7 +1651,7 @@
             };
             const mo = liveData.mo;
             body.innerHTML =
-                card('Airfield station (Davis)', 'dunkeswell.co.uk/weather, every 10 min', liveData.davis, LIVE_STALE_MIN.davis,
+                card('Flight School', 'dunkeswell.co.uk/weather, every 10 min', liveData.davis, LIVE_STALE_MIN.davis,
                     ob => `<span><b>Rain today</b>${num(ob.rain_mm) ? ob.rain_mm + ' mm' : '--'}</span>`) +
                 card('Met Office station (on trial)', 'Dunkeswell Aerodrome, Met Office DataHub, hourly', mo && mo.latest, LIVE_STALE_MIN.mo,
                     ob => `<span><b>Vis</b>${num(ob.vis) ? ob.vis + ' km' : '--'}</span>${ob.rain ? '<span style="color:#1d4ed8; font-weight:600;"><i class="fa-solid fa-cloud-rain"></i> Rain</span>' : ''}`);
@@ -1659,10 +1661,10 @@
                 const d = c.mean_diff_mph, stronger = d >= 0 ? 'stronger' : 'lighter';
                 const big = Math.abs(d) >= 3;
                 note.className = big ? 'live-note warn' : 'live-note';
-                note.innerHTML = `${big ? '<i class="fa-solid fa-triangle-exclamation"></i> ' : ''}The two stations don't read the same. Over the last ${c.days} days (${c.hours} hours compared) the Met Office station's mean wind has averaged <b>${dispWind(Math.abs(d))} ${windUnitLabel()} ${stronger}</b> than the Davis (${dispWind(c.mo_mean_ws_mph)} against ${dispWind(c.davis_mean_ws_mph)} ${windUnitLabel()}). They are different masts, so it isn't yet clear which is closer to conditions on the drop zone. The Met Office reading is shown for comparison only and doesn't affect the forecast or the JUMP %.`;
+                note.innerHTML = `${big ? '<i class="fa-solid fa-triangle-exclamation"></i> ' : ''}The two stations don't read the same. Over the last ${c.days} days (${c.hours} hours compared) the Met Office station's mean wind has averaged <b>${dispWind(Math.abs(d))} ${windUnitLabel()} ${stronger}</b> than the Flight School station (${dispWind(c.mo_mean_ws_mph)} against ${dispWind(c.davis_mean_ws_mph)} ${windUnitLabel()}). They are different masts, so it isn't yet clear which is closer to conditions on the drop zone. The Met Office reading is shown for comparison only and doesn't affect the forecast or the JUMP %.`;
             } else {
                 note.className = 'live-note';
-                note.textContent = 'The Met Office reading is on trial: shown for comparison only, not used in the forecast or the JUMP %. A comparison with the Davis appears here once there are enough matching hours.';
+                note.textContent = 'The Met Office reading is on trial: shown for comparison only, not used in the forecast or the JUMP %. A comparison with the Flight School station appears here once there are enough matching hours.';
             }
         }
 
