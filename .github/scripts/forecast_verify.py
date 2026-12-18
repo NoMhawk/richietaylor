@@ -27,6 +27,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -45,7 +46,19 @@ DUNK_FEED = "https://www.weatherlink.com/embeddablePage/getData/14d0f62d866a442d
 DUNK_DIR = "dunkeswell"         # dunkeswell/YYYY-MM-DD.json on forecast-data, written by dunkeswell_logger.py
 DUNK_MAX_AGE_MIN = 30           # ignore the reading if the station has not reported for this long
 DUNK_RAIN_GAP_MIN = 120         # rain = daily total went up since a reading no more than this old
-CHECK_STATIONS = {**STATIONS, DUNK: "Dunkeswell"}
+# The Met Office's own automatic station at Dunkeswell Aerodrome (252 m, a different mast from
+# the Davis). Met Office Weather DataHub "Land Observations" API, free plan (360 calls a day),
+# key in the METOFFICE_API_KEY secret. Hourly, with a real gust every hour, and the API keeps
+# the last 48 hours, so runs GitHub drops are filled in by the next one. Logged and paired as
+# station "DKMO", shown on its own, and kept out of the overall figures until we have seen
+# how it compares with the Davis and the airports over a few weeks.
+DKMO = "DKMO"
+MO_API = "https://data.hub.api.metoffice.gov.uk/observation-land/1"
+MO_LAT, MO_LON = 50.860, -3.239
+MO_DIR = "metoffice"            # metoffice/YYYY-MM-DD.json on forecast-data
+CHECK_STATIONS = {**STATIONS, DUNK: "Dunkeswell", DKMO: "Dunkeswell (Met Office)"}
+WIND_RAIN_ONLY = {DUNK, DKMO}   # no cloud sensor in the feed: jump call on wind and rain only
+OVERALL_EXCLUDE = {DKMO}        # on trial: by-station figures only
 AIRFIELD_ELEV_FT = 833          # Dunkeswell, 254 m
 LOCAL_TZ = ZoneInfo("Europe/London")
 # Snapshot slots: (file label hour, first UTC hour, last UTC hour). GitHub's scheduler
@@ -82,9 +95,9 @@ DAY_FIELDS = ["issued", "revision", "date", "lead_days", "station", "fc_likeliho
 
 
 # ----------------------------------------------------------------------------- helpers
-def http_json(url, tries=3):
+def http_json(url, tries=3, headers=None):
     """GET JSON, retrying brief outages (free APIs sometimes refuse or time out at busy times)."""
-    req = urllib.request.Request(url, headers={"User-Agent": "richbot-forecast-verify"})
+    req = urllib.request.Request(url, headers={"User-Agent": "richbot-forecast-verify", **(headers or {})})
     for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
@@ -362,6 +375,75 @@ def collect_dunkeswell(data_dir, now):
     print(f"dunkeswell: {'logged' if new else 'updated'} {ob['time']} - {ob['raw']}")
 
 
+MO_RAIN_CODES = set(range(9, 31))   # Met Office weather codes 9-30: rain, sleet, hail, snow, thunder
+
+
+def parse_metoffice(d):
+    """One hour from the DataHub Land Observations API -> the same shape as parse_metar().
+    Wind and gust come in m/s, visibility in metres. The gust is the station's own measured
+    gust for that hour (the API does not say over how long it is taken)."""
+    ms_to_mph = lambda v: None if v is None else round(v * 2.23694)
+    t = datetime.fromisoformat(d["datetime"].replace("Z", "+00:00"))
+    ws, wg = ms_to_mph(d.get("wind_speed")), ms_to_mph(d.get("wind_gust"))
+    points = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+    wdir = d.get("wind_direction")
+    wdir = points.index(wdir) * 22.5 if wdir in points else None
+    vis = d.get("visibility")
+    code = d.get("weather_code")
+    rain = code in MO_RAIN_CODES
+    issues = []
+    if (ws or 0) > OPS_WIND_MPH or (wg or 0) > OPS_WIND_MPH:
+        issues.append("wind")
+    if rain:
+        issues.append("rain")
+    raw = (f"{d.get('wind_speed')}m/s {d.get('wind_direction')} gust {d.get('wind_gust')} "
+           f"vis {vis} wx {code} T{d.get('temperature')} RH{d.get('humidity')} MSLP {d.get('mslp')}")
+    return {
+        "station": DKMO, "time": t.strftime("%Y-%m-%dT%H:%MZ"),
+        "ws": ws, "wg": wg, "dir": wdir, "vis": None if vis is None else round(min(vis / 1000, 10.0), 1),
+        "base": None, "ceiling": None, "lowest": None, "cloud": None,
+        "rain": rain, "fog": False, "issues": issues, "raw": raw,
+        "temp_c": d.get("temperature"), "rh": d.get("humidity"), "weather_code": code,
+    }
+
+
+def collect_metoffice(data_dir):
+    """Met Office Dunkeswell Aerodrome: last 48 hours, one call per run (plus one the first time
+    to look up the station's geohash, which is then saved in metoffice/site.json)."""
+    key = os.environ.get("METOFFICE_API_KEY")
+    if not key:
+        print("metoffice: no METOFFICE_API_KEY, skipped")
+        return
+    hdr = {"apikey": key, "accept": "application/json"}
+    site_path = data_dir / MO_DIR / "site.json"
+    site = read_json(site_path, {})
+    if not site.get("geohash"):
+        near = http_json(f"{MO_API}/nearest?lat={MO_LAT}&lon={MO_LON}", headers=hdr)
+        site = near[0] if isinstance(near, list) else near
+        print(f"metoffice: nearest station {site}")
+        if "dunkeswell" not in json.dumps(site).lower():
+            print("metoffice: nearest station is not Dunkeswell, not logged", file=sys.stderr)
+            return
+        write_json(site_path, site)
+    added = 0
+    by_day = {}
+    for h in http_json(f"{MO_API}/{site['geohash']}", headers=hdr):
+        try:
+            ob = parse_metoffice(h)
+        except Exception as e:
+            print(f"metoffice: skipped hour ({e}): {h}")
+            continue
+        by_day.setdefault(ob["time"][:10], []).append(ob)
+    for day, obs in by_day.items():
+        path = data_dir / MO_DIR / f"{day}.json"
+        store = read_json(path, {})
+        for ob in obs:
+            added += ob["time"] not in store
+            store[ob["time"]] = ob
+        write_json(path, store)
+    print(f"metoffice: {added} new hours")
+
+
 def load_observations(data_dir):
     obs = {s: [] for s in CHECK_STATIONS}
     for path in sorted((data_dir / "observations").glob("*.json")):
@@ -373,6 +455,10 @@ def load_observations(data_dir):
         for ob in read_json(path, {}).values():
             ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
             obs[DUNK].append(ob)
+    for path in sorted((data_dir / MO_DIR).glob("????-??-??.json")):
+        for ob in read_json(path, {}).values():
+            ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+            obs[DKMO].append(ob)
     return obs
 
 
@@ -522,7 +608,7 @@ def verdict_stats(pairs):
 def fc_jump_call(r):
     """RichBot's jump call for this row. Dunkeswell's station only sees wind, gusts and rain,
     so there the forecast counts as "jumpable" when it had no wind or rain problem."""
-    if r["station"] == DUNK:
+    if r["station"] in WIND_RAIN_ONLY:
         return not ({"wind", "rain"} & set(str(r.get("fc_issues") or "").split("/")))
     return r["fc_jumpable"] == "1" or r["fc_jumpable"] == 1
 
@@ -532,7 +618,7 @@ def summarise_rows(rows):
     included. The full jump call and cloud figures need cloud and visibility, so they use
     the airports; Dunkeswell's own (wind and rain) jump call is only used on its own."""
     f = lambda r, k: num(r.get(k))
-    jump_rows = [r for r in rows if r["station"] != DUNK] or rows
+    jump_rows = [r for r in rows if r["station"] not in WIND_RAIN_ONLY] or rows
     s = {
         "hours": len(rows),
         "jumpable": verdict_stats([(fc_jump_call(r), r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in jump_rows]),
@@ -545,7 +631,7 @@ def summarise_rows(rows):
         "low_base_under_2000": verdict_stats([
             (r["fc_base_state"] == "ft" and (f(r, "fc_base_ft") or 9e9) < LOW_BASE_FT,
              r.get("ob_ceiling_ft") not in ("", None) and f(r, "ob_ceiling_ft") < LOW_BASE_FT)
-            for r in rows if r["station"] != DUNK]),   # Dunkeswell's station cannot see cloud
+            for r in rows if r["station"] not in WIND_RAIN_ONLY]),   # the Dunkeswell feeds have no cloud
         "cloud_pct": err_stats([(f(r, "fc_cloud"), f(r, "ob_cloud")) for r in rows], digits=0),
         "rain": verdict_stats([((f(r, "fc_rain_prob") or 0) >= RAIN_PROB_PCT, str(r["ob_rain"]) == "1") for r in rows]),
         "models_wind_mph": {m: err_stats([(f(r, f"m_{m}_ws"), f(r, "ob_ws")) for r in rows]) for m in MODELS},
@@ -600,13 +686,15 @@ def is_daylight(row):
 
 def build_summary(data_dir, now, pair_rows, day_rows):
     pair_rows = [r for r in pair_rows if is_daylight(r)]
+    trial_rows = [r for r in pair_rows if r["station"] in OVERALL_EXCLUDE]
+    pair_rows = [r for r in pair_rows if r["station"] not in OVERALL_EXCLUDE]
     # Every station counts for wind, gusts and rain (see summarise_rows). Day JUMP % needs
     # cloud and visibility, so day rows use the airports only.
     all_day_rows, day_rows = day_rows, [r for r in day_rows if r["station"] in STATIONS]
     windows = {"last_7_days": 7, "last_30_days": 30, "all_time": None}
     today = now.astimezone(LOCAL_TZ).date()
     out = {"generated": now.strftime("%Y-%m-%dT%H:%MZ"), "stations": CHECK_STATIONS,
-           "airports": STATIONS, "wind_rain_only": [DUNK],
+           "airports": STATIONS, "wind_rain_only": sorted(WIND_RAIN_ONLY), "on_trial": sorted(OVERALL_EXCLUDE),
            "airfield_elev_ft": AIRFIELD_ELEV_FT, "rules": {
                "ops_wind_mph": OPS_WIND_MPH, "low_base_ft": LOW_BASE_FT, "poor_vis_km": POOR_VIS_KM,
                "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT},
@@ -614,12 +702,13 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()
         rows = [r for r in pair_rows if since is None or r["valid"][:10] > since]
+        trows = [r for r in trial_rows if since is None or r["valid"][:10] > since]
         drows = [r for r in day_rows if since is None or r["date"] > since]
         w = {"overall": summarise_rows(rows), "by_lead": {}, "by_station": {}, "days": {}}
         for name, _, _ in LEAD_BUCKETS:
             w["by_lead"][name] = summarise_rows([r for r in rows if bucket_of(float(r["lead_h"])) == name])
         for st in CHECK_STATIONS:
-            w["by_station"][st] = summarise_rows([r for r in rows if r["station"] == st])
+            w["by_station"][st] = summarise_rows([r for r in rows + trows if r["station"] == st])
         w["days"]["overall"] = summarise_days(drows)
         w["dunkeswell_est_base"] = dunk_base_comparison(rows)
         for ld in sorted({int(r["lead_days"]) for r in drows}):
@@ -675,6 +764,10 @@ def main():
     except Exception as e:
         ok = False
         print(f"observe FAILED: {e}", file=sys.stderr)
+    try:
+        collect_metoffice(data_dir)
+    except Exception as e:   # a Met Office outage must not fail the whole check
+        print(f"metoffice FAILED: {e}", file=sys.stderr)
     pair_rows, day_rows = build_pairs(data_dir, now)
     build_summary(data_dir, now, pair_rows, day_rows)
     prune_snapshots(data_dir, now)
