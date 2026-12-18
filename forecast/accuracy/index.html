@@ -1,12 +1,17 @@
 <!-- ========================================================================= -->
 <!-- RichBot - Forecast Accuracy                                               -->
-<!-- REVISION: v2.4                                                            -->
+<!-- REVISION: v2.5                                                            -->
 <!-- TARGET FILE: forecast/accuracy/index.html                                 -->
 <!-- Reads summary.json, days.csv and pairs/YYYY-MM.csv from the forecast-data -->
 <!-- branch, written hourly by .github/workflows/forecast-verify.yml.         -->
 <!-- BACKUPS: previous versions are kept in forecast/accuracy/revisions/       -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v2.5 (2026-12-18)                                                         -->
+<!--   - Wind model ranking includes the Met Office UK model (on trial). It is -->
+<!--     shown on the forecast page but not in RichBot's average, so this      -->
+<!--     ranking is where it has to earn a place. Logged from 18 Dec 2026, so  -->
+<!--     its count is lower than the others' for a while.                      -->
 <!-- v2.4 (2026-12-08)                                                         -->
 <!--   - Dunkeswell's station now counts in the headline wind, gust, rain and  -->
 <!--     wind-model figures alongside Exeter and Yeovilton. Jump calls and     -->
@@ -189,7 +194,7 @@
     const REPORT_URL = 'https://github.com/NoMhawk/RichieTaylor/blob/forecast-data/reports/';
     const WINDOWS = { last_7_days: '7 days', last_30_days: '30 days', all_time: 'All time' };
     const LEADS = { same_day: 'Same day', next_day: 'Next day', day_2: '2 days ahead', day_3_plus: '3+ days ahead' };
-    const MODEL_NAMES = { ecmwf_ifs025: 'ECMWF', gfs_seamless: 'GFS', icon_seamless: 'ICON', meteofrance_seamless: 'Météo-France' };
+    const MODEL_NAMES = { ecmwf_ifs025: 'ECMWF', gfs_seamless: 'GFS', icon_seamless: 'ICON', meteofrance_seamless: 'Météo-France', ukmo_seamless: 'Met Office UK (trial)' };
     const STATIONS = ['EGTE', 'EGDY', 'DUNK'];
     const AIRPORTS = ['EGTE', 'EGDY'];
     const STATION_NAMES = { EGTE: 'Exeter', EGDY: 'Yeovilton', DUNK: 'Dunkeswell' };
@@ -475,7 +480,7 @@
         ${renderDunkBase(w)}
         <div class="panel">
             <h2><i class="fa-solid fa-wind"></i>Wind models, best first</h2>
-            <p class="sub">RichBot averages these four. The review agent uses this ranking to weight the average.</p>
+            <p class="sub">RichBot averages ECMWF, GFS, ICON and Météo-France. The Met Office UK model is on trial: shown on the forecast page but not in the average, and only logged since 18 December 2026, so compare it on its own count. The review agent uses this ranking to weight the average.</p>
             <div class="table-wrapper"><table><thead><tr><th>Model</th><th>Typical error</th><th>Leans</th><th>Hours</th></tr></thead>
             <tbody>${modelRows}</tbody></table></div>
         </div>

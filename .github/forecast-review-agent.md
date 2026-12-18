@@ -75,7 +75,7 @@ Only these values in `CONFIG.tuning` in `forecast/index.html`:
 
 | Setting | Allowed range | Max change per step | When |
 |---|---|---|---|
-| `modelWeights.<model>` | 0.5 to 1.5 | 0.25 | A model's 30-day wind error is at least 0.5 mph better or worse than the average of the four models, at both airports, with 200+ checks each. Raise the best, lower the worst. |
+| `modelWeights.<model>` | 0.5 to 1.5 | 0.25 | A model's 30-day wind error is at least 0.5 mph better or worse than the average of the four models, at both airports, with 200+ checks each. Raise the best, lower the worst. Never change `ukmo_seamless`: it stays 0 (on trial, owner decides) and is not one of the four. |
 | `cloudbaseBiasFt` | -500 to +500 | 200 | The Met Office cloudbase 30-day median bias has the same sign at both airports, at least 300 ft at each, with 50+ checks each. Correct by half the smaller of the two, rounded to the nearest 100 ft. |
 | `estCloudbaseBiasFt` | -1000 to +1000 | 300 | Same as above, for estimated bases (`fc_base_est` = 1 in `pairs/`). |
 | `windBiasMph`, `gustBiasMph` | leave at 0 | - | Never change these yourself (see caveat). Recommend only. |

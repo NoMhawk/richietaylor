@@ -80,7 +80,8 @@ COVER_PCT = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "CAVOK": 0,
              "FEW": 19, "SCT": 44, "BKN": 75, "OVC": 100, "OVX": 100, "VV": 100}
 CEILING_COVERS = {"BKN", "OVC", "OVX", "VV"}
 BASE_COVERS = {"SCT", "BKN", "OVC", "OVX", "VV"}   # 3+ oktas: what a forecast "cloudbase" means
-MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "meteofrance_seamless"]
+MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "meteofrance_seamless",
+          "ukmo_seamless"]   # Met Office UK model: logged for comparison, weight 0 on the page (on trial)
 LEAD_BUCKETS = [("same_day", 0, 14), ("next_day", 14, 38), ("day_2", 38, 62), ("day_3_plus", 62, 10_000)]
 
 PAIR_FIELDS = [
@@ -418,7 +419,8 @@ def collect_metoffice(data_dir):
     site_path = data_dir / MO_DIR / "site.json"
     site = read_json(site_path, {})
     if not site.get("geohash"):
-        near = http_json(f"{MO_API}/nearest?lat={MO_LAT}&lon={MO_LON}", headers=hdr)
+        # the API refuses (HTTP 400) coordinates with more than 2 decimal places
+        near = http_json(f"{MO_API}/nearest?lat={MO_LAT:.2f}&lon={MO_LON:.2f}", headers=hdr)
         site = near[0] if isinstance(near, list) else near
         print(f"metoffice: nearest station {site}")
         if "dunkeswell" not in json.dumps(site).lower():
@@ -442,6 +444,46 @@ def collect_metoffice(data_dir):
             store[ob["time"]] = ob
         write_json(path, store)
     print(f"metoffice: {added} new hours")
+
+
+MO_COMPARE_DAYS = 7             # how far back latest.json compares the Met Office mast with the Davis
+MO_COMPARE_GAP_MIN = 10         # a Davis reading this close to the Met Office hour counts as a match
+
+
+def write_metoffice_latest(data_dir, now):
+    """metoffice/latest.json, read by the forecast page's "Live at Dunkeswell" panel: the newest
+    Met Office reading, plus how its wind has compared with the Davis over the last week, so the
+    page can say how far apart the two masts read. Readings only: the API key never goes in it."""
+    obs = load_observations(data_dir)
+    mo = sorted((o for o in obs[DKMO] if o["_t"] >= now - timedelta(days=MO_COMPARE_DAYS)), key=lambda o: o["_t"])
+    if not mo:
+        print("metoffice: nothing to put in latest.json")
+        return
+    davis = obs[DUNK]
+    diffs = []
+    for o in mo:
+        best = None
+        for d in davis:
+            gap = abs((d["_t"] - o["_t"]).total_seconds()) / 60
+            if gap <= MO_COMPARE_GAP_MIN and (best is None or gap < best[0]):
+                best = (gap, d)
+        if best and o["ws"] is not None and best[1]["ws"] is not None:
+            diffs.append((o["ws"], best[1]["ws"]))
+    latest = {k: v for k, v in mo[-1].items() if not k.startswith("_")}
+    out = {
+        "written": now.strftime("%Y-%m-%dT%H:%MZ"),
+        "station": "Dunkeswell Aerodrome (Met Office)",
+        "latest": latest,
+        "vs_davis": {
+            "days": MO_COMPARE_DAYS,
+            "hours": len(diffs),
+            "mo_mean_ws_mph": round(mean(a for a, _ in diffs), 1) if diffs else None,
+            "davis_mean_ws_mph": round(mean(b for _, b in diffs), 1) if diffs else None,
+            "mean_diff_mph": round(mean(a - b for a, b in diffs), 1) if diffs else None,
+        },
+    }
+    write_json(data_dir / MO_DIR / "latest.json", out)
+    print(f"metoffice: latest.json {latest['time']}, {len(diffs)} hours matched with the Davis")
 
 
 def load_observations(data_dir):
@@ -766,6 +808,7 @@ def main():
         print(f"observe FAILED: {e}", file=sys.stderr)
     try:
         collect_metoffice(data_dir)
+        write_metoffice_latest(data_dir, now)
     except Exception as e:   # a Met Office outage must not fail the whole check
         print(f"metoffice FAILED: {e}", file=sys.stderr)
     pair_rows, day_rows = build_pairs(data_dir, now)
