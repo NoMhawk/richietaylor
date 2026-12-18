@@ -1,10 +1,21 @@
 <!-- ========================================================================= -->
-<!-- REVISION: v5.5                                                            -->
+<!-- REVISION: v5.6                                                            -->
 <!-- SYSTEM: RichBot - Skydive Southwest Flight Line Forecast                  -->
 <!-- TARGET FILE: forecast/index.html                                          -->
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v5.6 (2026-12-18) - JUMP % and averaged wind unchanged                   -->
+<!--   - New "Live at Dunkeswell" panel at the top: the latest reading from   -->
+<!--     the airfield's Davis station and from the Met Office's own station   -->
+<!--     at Dunkeswell Aerodrome (DataHub Land Observations, saved hourly by  -->
+<!--     forecast-verify to metoffice/latest.json on forecast-data; the API   -->
+<!--     key stays in GitHub and never reaches the page). The panel says how  -->
+<!--     far apart the two masts' mean wind has read over the last 7 days.    -->
+<!--   - New "Met Office Wind" row in the hourly table: the Met Office UK     -->
+<!--     model (Open-Meteo ukmo_seamless). Comparison only: its weight is 0,  -->
+<!--     so it is not in the averaged wind, the colours or the JUMP %. The    -->
+<!--     accuracy page now ranks it with the other four models.               -->
 <!-- 2026-12-12 (display only, revision and JUMP % unchanged)                 -->
 <!--   - 7-day cards in a row now line up: the hourly table and Outlook box    -->
 <!--     start at the same height on every card, even when a day has fewer    -->
@@ -220,6 +231,16 @@
         .panel { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
         .panel-header { display: flex; justify-content: space-between; align-items: center; }
         .panel-title { font-size: 0.9rem; font-weight: 700; color: #1e293b; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.5rem; }
+        .live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; }
+        .live-card { border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+        .live-card h4 { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
+        .live-card .live-src { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .live-card .live-vals { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.8rem; align-items: center; }
+        .live-card .live-vals > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+        .live-card .live-vals b { font-weight: 600; color: var(--text-muted); font-size: 0.7rem; margin-right: 0.25rem; }
+        .live-card.stale { opacity: 0.6; }
+        .live-note { font-size: 0.75rem; color: var(--text-muted); margin: 0; }
+        .live-note.warn { color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
         .badge { font-size: 0.7rem; background-color: #f1f5f9; color: #334155; padding: 0.25rem 0.625rem; border-radius: 0.375rem; border: 1px solid var(--border-color); font-weight: 600; }
 
         /* [SUB-SECTION: 7-DAY OUTLOOK CARD STYLES] */
@@ -299,7 +320,7 @@
     <!-- [SECTION: CONFIGURATION & SETTINGS BLOCK] -->
     <script>
         const CONFIG = {
-            revision: "v5.5",
+            revision: "v5.6",
             systemName: "RichBot",
             locationName: "Skydive Southwest, Dunkeswell Airfield",
             latitude: 50.880,
@@ -317,7 +338,7 @@
             // TUNING - the only settings the weekly accuracy agent may change (see forecast/accuracy/).
             // Neutral values: weights 1, biases 0. Ops limits above (23 mph, AFF) are NOT tuning.
             tuning: {
-                modelWeights: { ecmwf_ifs025: 1, gfs_seamless: 1, icon_seamless: 1, meteofrance_seamless: 1 },
+                modelWeights: { ecmwf_ifs025: 1, gfs_seamless: 1, icon_seamless: 1, meteofrance_seamless: 1, ukmo_seamless: 0 },   // ukmo 0 = shown, not averaged (on trial; owner decides)
                 windBiasMph: 0,             // added to the averaged wind speed
                 gustBiasMph: 0,             // added to the averaged gusts
                 cloudbaseBiasFt: -300,      // added to the Met Office cloudbase (v5.4, owner: read ~500 ft high)
@@ -368,6 +389,16 @@
 
         <!-- [SECTION: OPERATIONAL VIEW & OUTLOOK] -->
         <section class="space-y-6">
+
+            <!-- [SUB-SECTION: LIVE AT DUNKESWELL] (measured, not forecast; filled by fetchLiveStations) -->
+            <div class="panel" id="live-panel" style="padding: 1.25rem; gap: 0.75rem;">
+                <div class="panel-header">
+                    <h3 class="panel-title"><i class="fa-solid fa-wind" style="color: var(--accent-sky);"></i>Live at Dunkeswell</h3>
+                    <span class="badge">Measured now, not forecast</span>
+                </div>
+                <div id="live-body" class="live-grid"><p class="live-note">Loading...</p></div>
+                <p id="live-compare" class="live-note"></p>
+            </div>
 
             <!-- [SUB-SECTION: 1. MASTER ALL-DAY HOURLY TRAFFIC LIGHT MATRIX] -->
             <div class="panel">
@@ -476,7 +507,7 @@
 
     <!-- [SECTION: PAGE FOOTER] -->
     <footer>
-        <p>RichBot • Skydive Southwest • Dunkeswell Airfield • <span id="rev-footer"></span> • Powered by Open-Meteo & Windy.com</p>
+        <p>RichBot • Skydive Southwest • Dunkeswell Airfield • <span id="rev-footer"></span> • Powered by Open-Meteo, Windy.com &amp; Met Office DataHub</p>
     </footer>
 
     <!-- [SECTION: APPLICATION LOGIC & JAVASCRIPT] -->
@@ -517,6 +548,7 @@
             windUnit = unit;
             try { localStorage.setItem('richbotWindUnit', unit); } catch (e) { }
             applyWindUnitUI();
+            renderLiveStations();
             if (globalWeatherData && blendedWind) {
                 renderOutlookCards();
                 renderActiveDay(selectedDayIndex);
@@ -614,13 +646,16 @@
             const errBanner = document.getElementById('error-banner');
             const errMessage = document.getElementById('error-message');
             errBanner.classList.add('hidden');
+            fetchLiveStations();   // independent of the forecast; never blocks or fails it
 
             const mainUrl = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&elevation=${CONFIG.elevation}&hourly=temperature_2m,dew_point_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility,${PRESSURE_LEVEL_VARS}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset&timezone=${CONFIG.timezone}`;
             const modelsConfig = [
                 { key: 'ecmwf_ifs025', url: `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ecmwf_ifs025&timezone=${CONFIG.timezone}` },
                 { key: 'gfs_seamless', url: `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=gfs_seamless&timezone=${CONFIG.timezone}` },
                 { key: 'icon_seamless', url: `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=icon_seamless&timezone=${CONFIG.timezone}` },
-                { key: 'meteofrance_seamless', url: `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=meteofrance_seamless&timezone=${CONFIG.timezone}` }
+                { key: 'meteofrance_seamless', url: `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=meteofrance_seamless&timezone=${CONFIG.timezone}` },
+                // Met Office UK model: comparison row only (weight 0 in CONFIG.tuning.modelWeights)
+                { key: 'ukmo_seamless', url: `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=ukmo_seamless&timezone=${CONFIG.timezone}` }
             ];
 
             try {
@@ -724,7 +759,7 @@
             return haveData ? null : undefined;
         }
 
-        // 4-model average wind (speed, gust, direction), matched to the main forecast hour by time.
+        // 4-model average wind (speed, gust, direction; models with weight 0, like ukmo_seamless, are left out), matched to the main forecast hour by time.
         // Falls back to the main forecast for any hour where no model has data.
         function buildBlendedWind() {
             const hourly = globalWeatherData.hourly;
@@ -1348,6 +1383,7 @@
             let gfsRow = `<tr><td class="param-label">GFS Wind</td>`;
             let iconRow = `<tr><td class="param-label">ICON Wind</td>`;
             let meteoRow = `<tr><td class="param-label">Meteo Wind</td>`;
+            let ukmoRow = `<tr><td class="param-label" style="color:var(--text-muted);" title="Met Office UK model. For comparison only: not in the averaged wind, the colours or the JUMP % until the accuracy page shows it earns a place.">Met Office Wind*</td>`;
 
             // Atmospheric & Cloud Rows
             let rainRow = `<tr><td class="param-label">Rain (%)</td>`;
@@ -1438,6 +1474,7 @@
                 gfsRow += getModelCellHtml('gfs_seamless');
                 iconRow += getModelCellHtml('icon_seamless');
                 meteoRow += getModelCellHtml('meteofrance_seamless');
+                ukmoRow += getModelCellHtml('ukmo_seamless');
 
                 rainRow += `<td class="${colClass}">${getTrafficBadge('rain', rain, '%')}</td>`;
                 
@@ -1472,6 +1509,7 @@
             gfsRow += `</tr>`;
             iconRow += `</tr>`;
             meteoRow += `</tr>`;
+            ukmoRow += `</tr>`;
             rainRow += `</tr>`;
             cLowRow += `</tr>`;
             cMidRow += `</tr>`;
@@ -1494,6 +1532,7 @@
                     ${gfsRow}
                     ${iconRow}
                     ${meteoRow}
+                    ${ukmoRow}
                     ${rainRow}
                     ${cLowRow}
                     ${cMidRow}
@@ -1513,7 +1552,7 @@
         window.richbotSnapshot = function () {
             const h = globalWeatherData.hourly;
             const daily = globalWeatherData.daily;
-            const modelKeys = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'meteofrance_seamless'];
+            const modelKeys = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'meteofrance_seamless', 'ukmo_seamless'];
             const modelIdx = {};
             modelKeys.forEach(k => {
                 const m = multiModelData[k];
@@ -1565,6 +1604,67 @@
                 hours, days
             };
         };
+
+        // [SUB-SECTION: LIVE AT DUNKESWELL]
+        // Latest readings from the forecast-data branch (written by the GitHub jobs, which hold any
+        // keys): the airfield's Davis (dunkeswell/YYYY-MM-DD.json, every 10 min) and the Met Office's
+        // own station (metoffice/latest.json, hourly). Display only: nothing here feeds the forecast.
+        const LIVE_RAW = 'https://raw.githubusercontent.com/NoMhawk/RichieTaylor/forecast-data/';
+        const LIVE_STALE_MIN = { davis: 45, mo: 180 };
+        let liveData = { davis: null, mo: null, loaded: false };
+
+        async function fetchLiveStations() {
+            const getJson = url => fetch(`${LIVE_RAW}${url}?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+            const now = new Date();
+            const today = now.toISOString().slice(0, 10);
+            const yesterday = new Date(now - 864e5).toISOString().slice(0, 10);
+            const [dToday, dYest, mo] = await Promise.all([getJson(`dunkeswell/${today}.json`), getJson(`dunkeswell/${yesterday}.json`), getJson('metoffice/latest.json')]);
+            const davisObs = Object.values({ ...(dYest || {}), ...(dToday || {}) }).sort((a, b) => a.time < b.time ? -1 : 1);
+            liveData = { davis: davisObs.length ? davisObs[davisObs.length - 1] : null, mo, loaded: true };
+            renderLiveStations();
+        }
+
+        function renderLiveStations() {
+            const body = document.getElementById('live-body');
+            const note = document.getElementById('live-compare');
+            if (!body || !liveData.loaded) return;
+            const num = v => typeof v === 'number' && !isNaN(v);
+            const age = t => Math.round((Date.now() - new Date(t.replace('Z', ':00Z'))) / 60000);
+            const clock = t => new Date(t.replace('Z', ':00Z')).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CONFIG.timezone });
+            const ago = m => m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
+            const card = (title, src, ob, staleMin, extra) => {
+                if (!ob) return `<div class="live-card stale"><h4>${title}</h4><div class="live-src">${src}</div><p class="live-note">No reading available.</p></div>`;
+                const mins = age(ob.time);
+                const dir = num(ob.dir) ? `<i class="fa-solid fa-arrow-up" style="transform: rotate(${(ob.dir + 180) % 360}deg); color: var(--accent-sky); margin-right: 0.2rem;"></i>${getWindDirectionLabel(ob.dir)}` : '--';
+                return `<div class="live-card${mins > staleMin ? ' stale' : ''}">
+                    <h4>${title}</h4>
+                    <div class="live-src">${src} · ${clock(ob.time)} (${ago(mins)})${mins > staleMin ? ' · <b style="color:#b45309">out of date</b>' : ''}</div>
+                    <div class="live-vals">
+                        <span><b>Wind</b>${num(ob.ws) ? getTrafficBadge('wind', ob.ws) : '--'} ${windUnitLabel()}</span>
+                        <span><b>Gust</b>${num(ob.wg) ? getTrafficBadge('gust', ob.wg) + ' ' + windUnitLabel() : '--'}</span>
+                        <span><b>From</b>${dir}</span>
+                        <span><b>Temp</b>${num(ob.temp_c) ? ob.temp_c.toFixed(1) + '°C' : '--'}</span>
+                        ${extra(ob)}
+                    </div></div>`;
+            };
+            const mo = liveData.mo;
+            body.innerHTML =
+                card('Airfield station (Davis)', 'dunkeswell.co.uk/weather, every 10 min', liveData.davis, LIVE_STALE_MIN.davis,
+                    ob => `<span><b>Rain today</b>${num(ob.rain_mm) ? ob.rain_mm + ' mm' : '--'}</span>`) +
+                card('Met Office station (on trial)', 'Dunkeswell Aerodrome, Met Office DataHub, hourly', mo && mo.latest, LIVE_STALE_MIN.mo,
+                    ob => `<span><b>Vis</b>${num(ob.vis) ? ob.vis + ' km' : '--'}</span>${ob.rain ? '<span style="color:#1d4ed8; font-weight:600;"><i class="fa-solid fa-cloud-rain"></i> Rain</span>' : ''}`);
+
+            const c = mo && mo.vs_davis;
+            if (c && c.hours >= 12 && num(c.mean_diff_mph)) {
+                const d = c.mean_diff_mph, stronger = d >= 0 ? 'stronger' : 'lighter';
+                const big = Math.abs(d) >= 3;
+                note.className = big ? 'live-note warn' : 'live-note';
+                note.innerHTML = `${big ? '<i class="fa-solid fa-triangle-exclamation"></i> ' : ''}The two stations don't read the same. Over the last ${c.days} days (${c.hours} hours compared) the Met Office station's mean wind has averaged <b>${dispWind(Math.abs(d))} ${windUnitLabel()} ${stronger}</b> than the Davis (${dispWind(c.mo_mean_ws_mph)} against ${dispWind(c.davis_mean_ws_mph)} ${windUnitLabel()}). They are different masts, so it isn't yet clear which is closer to conditions on the drop zone. The Met Office reading is shown for comparison only and doesn't affect the forecast or the JUMP %.`;
+            } else {
+                note.className = 'live-note';
+                note.textContent = 'The Met Office reading is on trial: shown for comparison only, not used in the forecast or the JUMP %. A comparison with the Davis appears here once there are enough matching hours.';
+            }
+        }
 
         // [SUB-SECTION: INITIALIZATION HOOK]
         window.onload = () => {
