@@ -55,6 +55,8 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Run verification
+        env:
+          METOFFICE_API_KEY: ${{ secrets.METOFFICE_API_KEY }}
         run: |
           FORCE=""
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.force_snapshot }}" = "true" ]; then FORCE="--force-snapshot"; fi
