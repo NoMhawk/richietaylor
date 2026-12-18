@@ -408,6 +408,20 @@ def parse_metoffice(d):
     }
 
 
+def geohash_latlon(gh):
+    """Centre of a geohash cell -> (lat, lon)."""
+    chars = "0123456789bcdefghjkmnpqrstuvwxyz"
+    lat, lon, even = [-90.0, 90.0], [-180.0, 180.0], True
+    for c in gh:
+        bits = chars.index(c)
+        for i in range(4, -1, -1):
+            rng = lon if even else lat
+            mid = (rng[0] + rng[1]) / 2
+            rng[0 if bits >> i & 1 else 1] = mid
+            even = not even
+    return (lat[0] + lat[1]) / 2, (lon[0] + lon[1]) / 2
+
+
 def collect_metoffice(data_dir):
     """Met Office Dunkeswell Aerodrome: last 48 hours, one call per run (plus one the first time
     to look up the station's geohash, which is then saved in metoffice/site.json)."""
@@ -423,8 +437,11 @@ def collect_metoffice(data_dir):
         near = http_json(f"{MO_API}/nearest?lat={MO_LAT:.2f}&lon={MO_LON:.2f}", headers=hdr)
         site = near[0] if isinstance(near, list) else near
         print(f"metoffice: nearest station {site}")
-        if "dunkeswell" not in json.dumps(site).lower():
-            print("metoffice: nearest station is not Dunkeswell, not logged", file=sys.stderr)
+        # The API gives no station name, so check the station's geohash is at the airfield.
+        la, lo = geohash_latlon(site["geohash"])
+        km = math.hypot((la - MO_LAT) * 111.2, (lo - MO_LON) * 111.2 * math.cos(math.radians(MO_LAT)))
+        if km > 3:
+            print(f"metoffice: nearest station is {km:.1f} km away, not Dunkeswell; not logged", file=sys.stderr)
             return
         write_json(site_path, site)
     added = 0
