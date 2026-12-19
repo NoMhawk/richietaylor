@@ -402,18 +402,85 @@
   "dir": 180.0,
   "fog": false,
   "issues": [
-   "wind"
+   "wind",
+   "rain"
   ],
   "lowest": null,
-  "rain": false,
-  "raw": "6.9m/s S gust 13.3 vis 36790.0 wx 8 T6.53 RH95 MSLP 987",
-  "rh": 95,
+  "rain": true,
+  "raw": "7.5m/s S gust 10.8 vis 6320.0 wx 12 T7.08 RH94 MSLP 985",
+  "rh": 94,
   "station": "DKMO",
-  "temp_c": 6.53,
+  "temp_c": 7.08,
   "time": "2026-12-18T20:00Z",
+  "vis": 6.3,
+  "weather_code": 12,
+  "wg": 24,
+  "ws": 17
+ },
+ "2026-12-18T21:00Z": {
+  "base": null,
+  "ceiling": null,
+  "cloud": null,
+  "dir": 180.0,
+  "fog": false,
+  "issues": [
+   "wind",
+   "rain"
+  ],
+  "lowest": null,
+  "rain": true,
+  "raw": "10.8m/s S gust 15.2 vis 8440.0 wx 12 T7.07 RH97 MSLP 983",
+  "rh": 97,
+  "station": "DKMO",
+  "temp_c": 7.07,
+  "time": "2026-12-18T21:00Z",
+  "vis": 8.4,
+  "weather_code": 12,
+  "wg": 34,
+  "ws": 24
+ },
+ "2026-12-18T22:00Z": {
+  "base": null,
+  "ceiling": null,
+  "cloud": null,
+  "dir": 157.5,
+  "fog": false,
+  "issues": [
+   "wind",
+   "rain"
+  ],
+  "lowest": null,
+  "rain": true,
+  "raw": "11.8m/s SSE gust 19.0 vis 10880.0 wx 12 T7.35 RH97 MSLP 981",
+  "rh": 97,
+  "station": "DKMO",
+  "temp_c": 7.35,
+  "time": "2026-12-18T22:00Z",
   "vis": 10.0,
-  "weather_code": 8,
-  "wg": 30,
-  "ws": 15
+  "weather_code": 12,
+  "wg": 43,
+  "ws": 26
+ },
+ "2026-12-18T23:00Z": {
+  "base": null,
+  "ceiling": null,
+  "cloud": null,
+  "dir": 157.5,
+  "fog": false,
+  "issues": [
+   "wind",
+   "rain"
+  ],
+  "lowest": null,
+  "rain": true,
+  "raw": "10.6m/s SSE gust 15.9 vis 1680.0 wx 12 T7.54 RH99 MSLP 979",
+  "rh": 99,
+  "station": "DKMO",
+  "temp_c": 7.54,
+  "time": "2026-12-18T23:00Z",
+  "vis": 1.7,
+  "weather_code": 12,
+  "wg": 36,
+  "ws": 24
  }
 }
