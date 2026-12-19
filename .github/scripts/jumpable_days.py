@@ -13,7 +13,9 @@ Run by .github/workflows/jumpable-days.yml. Each run:
      a time (aviationweather.gov, used by forecast_verify.py, only keeps the last few days).
   3. Judges every report with parse_metar() from forecast_verify.py, so "jumpable" means
      exactly what it means on the accuracy page: no wind or gusts over 23 mph, no rain,
-     fog or poor visibility, no ceiling under 2,000 ft and no 90%+ cloud.
+     fog or poor visibility, no ceiling under 2,000 ft, and overcast below 15,000 ft only
+     with a ceiling of 3,500 ft (2,500 ft in light wind). Days counted before v5.7 used
+     "no 90%+ cloud": recount with --recount to put old years on the new rule.
   4. For each daylight hour (08:00 to the local sunset hour, at most 18:00, the same hours
      the accuracy page uses) takes the report nearest the hour (within 30 min) at each
      airport. The hour counts as jumpable when every airport that reported says so.

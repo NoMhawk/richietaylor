@@ -73,7 +73,13 @@ LAT, LON = 50.880, -3.230
 OPS_WIND_MPH = 23
 LOW_BASE_FT = 2000
 POOR_VIS_KM = 3
-HEAVY_CLOUD_PCT = 90
+HEAVY_CLOUD_PCT = 90          # forecast "solid" cloud (CONFIG.solidCloudPct); kept for the summary
+# Cloud rule (v5.7, proposal for the DZ to confirm). On the airport reports "solid" means an
+# overcast (OVC) or sky-obscured (VV) layer below CLOUD_TOP_FT: no blue showing.
+SOLID_BASE_FT = 3500          # solid: jumpable with a ceiling of at least this
+SOLID_LOW_BASE_FT = 2500      # ...or at least this when the wind and gusts are light
+LIGHT_WIND_MPH = 17           # CONFIG.lightWindMph (the AFF limit, 15 kt)
+CLOUD_TOP_FT = 15000          # CONFIG.cloudTopFt: cloud above this doesn't matter
 RAIN_PROB_PCT = 25            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4)
 
 COVER_PCT = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "CAVOK": 0,
@@ -193,6 +199,45 @@ def take_snapshot(data_dir, now, force=False):
 
 
 # ----------------------------------------------------------------------------- 2. observe
+METAR_ELEV_FT = {"EGTE": 102, "EGDY": 75}   # airport heights, for re-judging stored reports
+TREND_RE = re.compile(r"\b(?:TEMPO|BECMG|NOSIG|RMK)\b")
+SOLID_RE = re.compile(r"\b(?:OVC|VV)(\d{3}|///)")
+
+
+def solid_cloud_issue(solid, ceiling, ws, wg):
+    """The v5.7 cloud rule for one report, given the ceiling (lowest BKN/OVC/VV, ft above
+    Dunkeswell): returns "lowbase", "cloud" or None. A ceiling under LOW_BASE_FT is out; solid
+    (overcast) cloud needs SOLID_BASE_FT, or SOLID_LOW_BASE_FT when wind and gusts are light."""
+    if ceiling is not None and ceiling < LOW_BASE_FT:
+        return "lowbase"
+    if solid:
+        light = (ws or 0) <= LIGHT_WIND_MPH and (wg or ws or 0) <= LIGHT_WIND_MPH
+        need = SOLID_LOW_BASE_FT if light else SOLID_BASE_FT
+        if ceiling is None or ceiling < need:
+            return "cloud"
+    return None
+
+
+def solid_from_raw(raw, station):
+    """True when the raw METAR (before any trend or remarks) has an overcast or sky-obscured
+    layer below CLOUD_TOP_FT above Dunkeswell."""
+    if not raw or station not in METAR_ELEV_FT:
+        return False
+    body = TREND_RE.split(raw)[0]
+    for h in SOLID_RE.findall(body):
+        if h == "///" or int(h) * 100 + METAR_ELEV_FT[station] - AIRFIELD_ELEV_FT < CLOUD_TOP_FT:
+            return True
+    return False
+
+
+def rejudge_cloud(issues, raw, station, ceiling, ws, wg):
+    """Re-judge a stored airport report on the current cloud rule. Keeps the wind, rain,
+    fog and visibility issues and replaces the cloud ones."""
+    keep = [i for i in issues if i not in ("lowbase", "cloud")]
+    c = solid_cloud_issue(solid_from_raw(raw, station), num(ceiling), num(ws), num(wg))
+    return keep + ([c] if c else [])
+
+
 def parse_metar(m):
     station = m["icaoId"]
     raw = m.get("rawOb", "")
@@ -217,12 +262,17 @@ def parse_metar(m):
 
     ceiling = lowest = base_sct = None
     cloud_pct = 0
+    solid = False
     for layer in ([] if cavok else (m.get("clouds") or [])):
         cover, base = layer.get("cover"), layer.get("base")
         cloud_pct = max(cloud_pct, COVER_PCT.get(cover, 0))
         if base is None:
+            if cover in ("OVC", "OVX", "VV"):
+                solid = True
             continue
         agl = max(0, round(base + elev_ft - AIRFIELD_ELEV_FT))   # height above Dunkeswell
+        if cover in ("OVC", "OVX", "VV") and agl < CLOUD_TOP_FT:
+            solid = True
         lowest = agl if lowest is None else min(lowest, agl)
         if cover in BASE_COVERS:
             base_sct = agl if base_sct is None else min(base_sct, agl)
@@ -244,10 +294,9 @@ def parse_metar(m):
         issues.append("fog")
     elif vis_km is not None and vis_km < POOR_VIS_KM:
         issues.append("vis")
-    if ceiling is not None and ceiling < LOW_BASE_FT:
-        issues.append("lowbase")
-    if cloud_pct >= HEAVY_CLOUD_PCT:
-        issues.append("cloud")
+    c = solid_cloud_issue(solid, ceiling, ws, wg)
+    if c:
+        issues.append(c)
 
     return {
         "station": station, "time": t.strftime("%Y-%m-%dT%H:%MZ"),
@@ -509,6 +558,8 @@ def load_observations(data_dir):
         for station, reports in read_json(path, {}).items():
             for ob in reports.values():
                 ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+                ob["issues"] = rejudge_cloud(ob.get("issues") or [], ob.get("raw"), station,
+                                             ob.get("ceiling"), ob.get("ws"), ob.get("wg"))
                 obs.setdefault(station, []).append(ob)
     for path in sorted((data_dir / DUNK_DIR).glob("*.json")):
         for ob in read_json(path, {}).values():
@@ -554,6 +605,12 @@ def build_pairs(data_dir, now):
     existing = {}
     for path in pairs_dir.glob("*.csv"):
         for row in read_csv(path):
+            if row["station"] in STATIONS:   # airports: re-judge on the current cloud rule
+                iss = rejudge_cloud([i for i in str(row.get("ob_issues") or "").split("/") if i],
+                                    row.get("ob_raw"), row["station"], row.get("ob_ceiling_ft"),
+                                    row.get("ob_ws"), row.get("ob_wg"))
+                row["ob_issues"] = "/".join(iss)
+                row["ob_jumpable"] = int(not iss)
             existing[(row["issued"], row["valid"], row["station"])] = row
     days_existing = {(r["issued"], r["date"], r["station"]): r for r in read_csv(data_dir / "days.csv")}
 
@@ -619,6 +676,18 @@ def build_pairs(data_dir, now):
                     "ob_pct": round(100 * sum(int(r["ob_jumpable"]) for r in hours) / len(hours)),
                     "ob_hours": len(hours),
                 }
+
+    # Re-score the actual side of every saved day from its (re-judged) hours, so a change of
+    # rule reaches old days too. The forecast side (fc_likelihood) stays as it was shown.
+    for d in days_existing.values():
+        if d["station"] not in STATIONS or d["date"] not in sunset:
+            continue
+        hours = [existing.get((d["issued"], f"{d['date']}T{hh:02d}:00", d["station"]))
+                 for hh in range(8, min(18, sunset[d["date"]]) + 1)]
+        hours = [r for r in hours if r]
+        if len(hours) >= 5:
+            d["ob_pct"] = round(100 * sum(int(r["ob_jumpable"]) for r in hours) / len(hours))
+            d["ob_hours"] = len(hours)
 
     # Daylight = 08:00 to the local sunset hour, the same hours the page scores. Hours after
     # dark are kept in pairs/ (daylight=0) but left out of every statistic: staff never use them.
@@ -756,7 +825,9 @@ def build_summary(data_dir, now, pair_rows, day_rows):
            "airports": STATIONS, "wind_rain_only": sorted(WIND_RAIN_ONLY), "on_trial": sorted(OVERALL_EXCLUDE),
            "airfield_elev_ft": AIRFIELD_ELEV_FT, "rules": {
                "ops_wind_mph": OPS_WIND_MPH, "low_base_ft": LOW_BASE_FT, "poor_vis_km": POOR_VIS_KM,
-               "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT},
+               "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT,
+               "solid_base_ft": SOLID_BASE_FT, "solid_low_base_ft": SOLID_LOW_BASE_FT,
+               "light_wind_mph": LIGHT_WIND_MPH},
            "windows": {}}
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()
