@@ -143,7 +143,7 @@
                     <div class="jd-legend">Fewer <span class="sw" style="background:${shade(0)}"></span><span class="sw" style="background:${shade(30)}"></span><span class="sw" style="background:${shade(60)}"></span><span class="sw" style="background:${shade(100)}"></span> more jumpable</div>
                 </div>
             </div>
-            <p class="jd-note">From the actual weather reports at Exeter and Yeovilton, not the forecast. An hour from 08:00 to sunset (latest 18:00) counts as jumpable when both airports reported no wind or gusts over 23 mph, no rain, fog or visibility under 3 km, no cloud ceiling under 2,000 ft and no 90%+ cloud cover: the same rules as the <a href="accuracy/" style="color:var(--accent-sky)">accuracy page</a>. Days with too few reports are left out. Updated each morning; today is counted tomorrow.</p>`;
+            <p class="jd-note">From the actual weather reports at Exeter and Yeovilton, not the forecast. An hour from 08:00 to sunset (latest 18:00) counts as jumpable when both airports reported no wind or gusts over 23 mph, no rain, fog or visibility under 3 km, no cloud ceiling under 2,000 ft, and overcast only with a ceiling of 3,500 ft (2,500 ft in light wind): the same rules as the <a href="accuracy/" style="color:var(--accent-sky)">accuracy page</a>. Days with too few reports are left out. Updated each morning; today is counted tomorrow.</p>`;
         document.getElementById('jd-min-hours').addEventListener('change', e => {
             minHours = parseInt(e.target.value, 10);
             localStorage.setItem(STORE_KEY, String(minHours));

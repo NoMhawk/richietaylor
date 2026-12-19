@@ -1,10 +1,32 @@
 <!-- ========================================================================= -->
-<!-- REVISION: v5.6                                                            -->
+<!-- REVISION: v5.7                                                            -->
 <!-- SYSTEM: RichBot - Skydive Southwest Flight Line Forecast                  -->
 <!-- TARGET FILE: forecast/index.html                                          -->
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v5.7 (2026-12-19) - cloud rule now follows how jumps are decided        -->
+<!--   (PROPOSAL: the numbers are Rich's description, for the DZ to confirm) -->
+<!--   - Broken cloud (cover below CONFIG.solidCloudPct, 90%): jumpable if    -->
+<!--     the base is 2,000 ft or more, as before.                             -->
+<!--   - Solid cloud (90%+ below 15k) is no longer an automatic no. It is     -->
+<!--     jumpable when the base is 3,500 ft+ (CONFIG.solidBaseFt), or 2,500   -->
+<!--     ft+ (CONFIG.solidLowBaseFt) when the wind and gusts are light (at or -->
+<!--     under CONFIG.lightWindMph, 17 mph = the AFF limit) or the sky is     -->
+<!--     clear above 5,000 ft (5-10k and 10-15k bands both under              -->
+<!--     CONFIG.clearAbovePct, 25%).                                          -->
+<!--   - Base under 2,000 ft is still a no whatever the cover.                -->
+<!--   - JUMP % no longer loses points for cloud cover over 50%. Replaying     -->
+<!--     three weeks of forecasts against Exeter and Yeovilton showed the      -->
+<!--     forecast cover % can't tell solid cloud from broken (it was no better -->
+<!--     than chance), and the day JUMP % was reading ~30 points too low.      -->
+<!--     A base under 3,500 ft still costs 15.                                 -->
+<!--   - Cloud row: 90%+ is now orange, not red (cover alone no longer rules -->
+<!--     an hour out; the cloudbase row still goes red when the base does).    -->
+<!--   - The accuracy check (forecast_verify.py) and the jumpable-days tally  -->
+<!--     use the same rule on the airport reports: overcast (OVC) below 15k   -->
+<!--     needs a ceiling of 3,500 ft, or 2,500 ft in light wind; broken or    -->
+<!--     less needs 2,000 ft. Overcast at 15,000 ft+ no longer counts.         -->
 <!-- 2026-12-18 (label only, revision unchanged)                            -->
 <!--   - Live panel: the Davis station is now labelled "Flight School".      -->
 <!-- v5.6 (2026-12-18) - JUMP % and averaged wind unchanged                   -->
@@ -322,7 +344,7 @@
     <!-- [SECTION: CONFIGURATION & SETTINGS BLOCK] -->
     <script>
         const CONFIG = {
-            revision: "v5.6",
+            revision: "v5.7",
             systemName: "RichBot",
             locationName: "Skydive Southwest, Dunkeswell Airfield",
             latitude: 50.880,
@@ -333,6 +355,13 @@
             affWindLimitMph: 17,            // AFF student limit: 15 knots. Wind OR gusts above this = not AFF suitable
             rainLimitPct: 25,               // rain probability at or above this = not jumpable (was 50 until v5.4)
             estUnknownBaseFactor: 0.5,      // score multiplier when the estimated base is "clear" or CHECK (beyond Met Office range)
+            // Cloud rule (v5.7, proposal for the DZ to confirm). "Solid" = no blue to see between the clouds.
+            solidCloudPct: 90,              // cloud below 15k at or above this = solid (below it = broken, blue showing)
+            solidBaseFt: 3500,              // solid cloud: jumpable if the base is at least this
+            solidLowBaseFt: 2500,           // ...or at least this when the wind is light or it's clear above 5,000 ft
+            lightWindMph: 17,               // "light wind" for the line above: wind AND gusts at or under this (17 mph = 15 kt, the AFF limit)
+            clearAbovePct: 25,              // "clear above 5,000 ft": the 5-10k and 10-15k cloud bands both under this
+            minBaseFt: 2000,                // base under this = no jump, broken or solid
             cloudbaseCoverThreshold: 50,    // % cloud cover at a level that counts as the cloudbase (estimate)
             minCloudForBase: 25,
             cloudTopFt: 15000,              // cloud % only counts cloud below this height above the airfield (~16k ft above sea level)            // ignore a Met Office base if Low and Mid cloud are both below this %
@@ -892,7 +921,22 @@
 
         // Cloudbase below 2,000 ft (red on the matrix) counts as "low cloud".
         function isLowBase(base) {
-            return typeof base === 'number' && base < 2000;
+            return typeof base === 'number' && base < CONFIG.minBaseFt;
+        }
+
+        // Solid cloud (no blue showing) is jumpable only with a high enough base:
+        // 3,500 ft, or 2,500 ft when the wind is light or the sky is clear above 5,000 ft.
+        // Returns true when solid cloud rules the hour out.
+        function solidCloudBlocks(d) {
+            if (d.cloud < CONFIG.solidCloudPct) return false;      // broken: blue showing
+            if (typeof d.base !== 'number') return true;            // solid with no base figure: can't confirm
+            if (d.base >= CONFIG.solidBaseFt) return false;
+            if (d.base < CONFIG.solidLowBaseFt) return true;
+            const light = d.ws <= CONFIG.lightWindMph && d.wg <= CONFIG.lightWindMph;
+            const b = d.bands || {};
+            const clearAbove = typeof b.b5_10 === 'number' && typeof b.b10_top === 'number'
+                && b.b5_10 < CONFIG.clearAbovePct && b.b10_top < CONFIG.clearAbovePct;
+            return !(light || clearAbove);
         }
 
         // Estimated (not Met Office) base that says "clear" or CHECK: the sky is not really known
@@ -904,18 +948,17 @@
         // Returns the problems for the hour and a 0-100 score.
         function assessHour(d) {
             const issues = [];
-            const cloud = d.cloud;   // cloud below CONFIG.cloudTopFt above the airfield
             if (d.ws > 23 || d.wg > 23) issues.push('wind');
             if (d.rain >= CONFIG.rainLimitPct) issues.push('rain');
             if (d.isFog) issues.push('fog');
             else if (d.vis < 3) issues.push('vis');
             if (isLowBase(d.base)) issues.push('lowbase');
-            if (cloud >= 90) issues.push('cloud');
+            else if (solidCloudBlocks(d)) issues.push('cloud');
 
             let score = 0;
             if (issues.length === 0) {
                 score = 100;
-                if (cloud > 50) score -= Math.round(((cloud - 50) * 50) / 40);   // up to -50 at 89%
+                // No points off for cover: the forecast cover % can't tell solid from broken (v5.7)
                 if ((typeof d.base === 'number' && d.base < 3500) || d.base === 'check') score -= 15;
                 // Beyond the Met Office range an estimated "clear" sky was often wrong: half marks
                 if (isUnknownEstBase(d)) score = Math.round(score * CONFIG.estUnknownBaseFactor);
@@ -984,7 +1027,7 @@
             const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
             // Low base and heavy cloud are the same thing to the office: cloud in the way
             const causeOf = (k) => ({ wind: 'wind', rain: 'rain', fog: 'fog', vis: 'murk', lowbase: 'low', cloud: 'thick' })[k];
-            const causeWords = { wind: 'strong winds', rain: 'rain', fog: 'fog', murk: 'poor visibility', low: 'low cloud', thick: 'thick cloud' };
+            const causeWords = { wind: 'strong winds', rain: 'rain', fog: 'fog', murk: 'poor visibility', low: 'low cloud', thick: 'solid low cloud' };
             const causePriority = ['wind', 'rain', 'fog', 'murk', 'low', 'thick'];
             // Main causes of a set of hours, most hours first, at most `max`
             const causes = (list, max) => {
@@ -1309,8 +1352,8 @@
                 else if (value >= 10) { status = 'yellow'; label = `${value}%`; }
                 else { status = 'green'; label = `${value}%`; }
             } else if (category === 'cloud') {
-                if (value >= 90) { status = 'red'; label = `${value}%`; }
-                else if (value >= 70) { status = 'orange'; label = `${value}%`; }
+                // Cover alone no longer rules an hour out (v5.7): solid cloud is orange, the base row shows red
+                if (value >= CONFIG.solidCloudPct) { status = 'orange'; label = `${value}%`; }
                 else if (value >= 50) { status = 'yellow'; label = `${value}%`; }
                 else { status = 'green'; label = `${value}%`; }
             } else if (category === 'vis') {

@@ -71,6 +71,14 @@ became 25% and estimated "clear" bases now score half. Count this as a tuning ch
 (no cloudbase change before 2026-12-15), and judge any further cloudbase correction on v5.4+ pairs only,
 since older pairs were forecast without the -300 ft.
 
+**Owner change on 2026-12-19 (v5.7):** the cloud rule changed. Solid cloud (90%+ forecast, or OVC on a
+report) is jumpable with a base of 3,500 ft, or 2,500 ft in light wind; broken cloud needs 2,000 ft as
+before; the JUMP % no longer loses points for cover. Every saved airport pair was re-judged on the new
+rule, so jump-call figures before and after are comparable on the actual side. The new cloud settings
+(`solidCloudPct`, `solidBaseFt`, `solidLowBaseFt`, `lightWindMph`, `clearAbovePct`, `minBaseFt`) are
+ops rules for the drop zone to set, not tuning: never change them. Count v5.7 as a tuning change for the
+7-day rule.
+
 Only these values in `CONFIG.tuning` in `forecast/index.html`:
 
 | Setting | Allowed range | Max change per step | When |
