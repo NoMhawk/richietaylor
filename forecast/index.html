@@ -456,7 +456,6 @@
                     <span class="badge">Measured now, not forecast</span>
                 </div>
                 <div id="live-body" class="live-grid"><p class="live-note">Loading...</p></div>
-                <p id="live-compare" class="live-note"></p>
                 <p id="airport-sky" class="live-note"></p>
             </div>
 
@@ -1724,7 +1723,6 @@
 
         function renderLiveStations() {
             const body = document.getElementById('live-body');
-            const note = document.getElementById('live-compare');
             if (!body || !liveData.loaded) return;
             const num = v => typeof v === 'number' && !isNaN(v);
             const age = t => Math.round((Date.now() - new Date(t.replace('Z', ':00Z'))) / 60000);
@@ -1751,17 +1749,6 @@
                     ob => `<span><b>Rain today</b>${num(ob.rain_mm) ? ob.rain_mm + ' mm' : '--'}</span>`) +
                 card('Met Office station (on trial)', 'Dunkeswell Aerodrome, Met Office DataHub, hourly', mo && mo.latest, LIVE_STALE_MIN.mo,
                     ob => `<span><b>Vis</b>${num(ob.vis) ? ob.vis + ' km' : '--'}</span>${ob.rain ? '<span style="color:#1d4ed8; font-weight:600;"><i class="fa-solid fa-cloud-rain"></i> Rain</span>' : ''}`);
-
-            const c = mo && mo.vs_davis;
-            if (c && c.hours >= 12 && num(c.mean_diff_mph)) {
-                const d = c.mean_diff_mph, stronger = d >= 0 ? 'stronger' : 'lighter';
-                const big = Math.abs(d) >= 3;
-                note.className = big ? 'live-note warn' : 'live-note';
-                note.innerHTML = `${big ? '<i class="fa-solid fa-triangle-exclamation"></i> ' : ''}The two stations don't read the same. Over the last ${c.days} days (${c.hours} hours compared) the Met Office station's mean wind has averaged <b>${dispWind(Math.abs(d))} ${windUnitLabel()} ${stronger}</b> than the Flight School station (${dispWind(c.mo_mean_ws_mph)} against ${dispWind(c.davis_mean_ws_mph)} ${windUnitLabel()}). They are different masts, so it isn't yet clear which is closer to conditions on the drop zone. The Met Office reading is shown for comparison only and doesn't affect the forecast or the JUMP %.`;
-            } else {
-                note.className = 'live-note';
-                note.textContent = 'The Met Office reading is on trial: shown for comparison only, not used in the forecast or the JUMP %. A comparison with the Flight School station appears here once there are enough matching hours.';
-            }
         }
 
         // [SUB-SECTION: AIRPORT SKY NOW (v5.8)]
