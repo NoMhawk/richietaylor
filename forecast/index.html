@@ -21,6 +21,14 @@
 <!--     still come from the forecast. The live panel says when this is on.  -->
 <!--     Replay on 108 hours forecast 0-3 h ahead: wrong "no" 37 -> 15,      -->
 <!--     wrong "yes" 7 -> 9.                                                 -->
+<!--   - Gusts just over the limit are a close call, not a certain no. With  -->
+<!--     the mean wind 23 mph or less, gusts of 24-29 mph no longer make the  -->
+<!--     hour 0: its score falls in a straight line to 0 at 30 mph            -->
+<!--     (CONFIG.gustEaseToMph), e.g. 24 mph keeps 6/7, 27 mph 3/7. Cards    -->
+<!--     show GUSTS CLOSE TO LIMIT and the outlook says gusts could be over. -->
+<!--     30 mph+ gusts, or mean wind over 23, are still a no. Ops limit       -->
+<!--     unchanged. Replay (30 days): day JUMP % average 21% -> 25% against  -->
+<!--     43% actual; hourly wrong "no" 746 -> 552, wrong "yes" 342 -> 434.    -->
 <!-- v5.7 (2026-12-19) - cloud rule now follows how jumps are decided        -->
 <!--   (PROPOSAL: the numbers are Rich's description, for the DZ to confirm) -->
 <!--   - Broken cloud (cover below CONFIG.solidCloudPct, 90%): jumpable if    -->
@@ -378,6 +386,8 @@
             lightWindMph: 17,               // "light wind" for the line above: wind AND gusts at or under this (17 mph = 15 kt, the AFF limit)
             clearAbovePct: 25,              // "clear above 5,000 ft": the 5-10k and 10-15k cloud bands both under this
             minBaseFt: 2000,                // base under this = no jump, broken or solid
+            gustEaseToMph: 30,              // v5.8: gusts over 23 but under this (mean wind 23 or less) are not an automatic no:
+                                            //   the hour's score falls in a straight line to 0 at this, with a "gusts close" warning
             airportSkyHours: 3,             // v5.8: hours ahead (from now) where the airports' latest cloud replaces the model's
             airportSkyMaxAgeMin: 90,        // ...only when both airport reports are at most this old
             cloudbaseCoverThreshold: 50,    // % cloud cover at a level that counts as the cloudbase (estimate)
@@ -969,7 +979,9 @@
         // Returns the problems for the hour and a 0-100 score.
         function assessHour(d) {
             const issues = [];
-            if (d.ws > 23 || d.wg > 23) issues.push('wind');
+            // Gusts just over 23 are a close call, not a certain no (v5.8): eased below
+            const gustClose = d.ws <= 23 && d.wg > 23 && d.wg < CONFIG.gustEaseToMph;
+            if (d.ws > 23 || (d.wg > 23 && !gustClose)) issues.push('wind');
             if (d.rain >= CONFIG.rainLimitPct) issues.push('rain');
             if (d.isFog) issues.push('fog');
             else if (d.vis < 3) issues.push('vis');
@@ -987,8 +999,10 @@
                 if ((typeof d.base === 'number' && d.base < 3500) || d.base === 'check') score -= 15;
                 // Beyond the Met Office range an estimated "clear" sky was often wrong: half marks
                 if (isUnknownEstBase(d)) score = Math.round(score * CONFIG.estUnknownBaseFactor);
+                // Gusts over 23 but under CONFIG.gustEaseToMph: 24 mph keeps most of the score, 29 very little
+                if (gustClose) score = Math.round(score * (CONFIG.gustEaseToMph - d.wg) / (CONFIG.gustEaseToMph - 23));
             }
-            return { issues, score: Math.max(0, score) };
+            return { issues, score: Math.max(0, score), gustClose: gustClose && issues.length === 0 };
         }
 
         // Plain-English day summary for office staff, written the way you'd explain the
@@ -1011,8 +1025,8 @@
                 const hourNum = parseInt(hourly.time[h].split('T')[1].split(':')[0]);
                 if (hourNum > sunsetHour) continue;
                 const d = getHourData(h);
-                const { issues, score } = assessHour(d);
-                hours.push({ hour: hourNum, issues, score, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
+                const { issues, score, gustClose } = assessHour(d);
+                hours.push({ hour: hourNum, issues, score, gustClose, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
             }
 
             return writeOutlook(hours, { sunsetHour, wind: dispWind, unit: windUnitLabel(), affLimit: dispWind(CONFIG.affWindLimitMph) });
@@ -1168,6 +1182,12 @@
             // ---- Notes for the office ----
             const notes = [];
             const jumpable = hours.filter(x => x.issues.length === 0);
+            const close = jumpable.filter(x => x.gustClose);
+            if (close.length) {
+                const top = Math.max(...close.map(x => x.wg));
+                const s = { start: close[0].hour, end: close[close.length - 1].hour };
+                notes.push(`Gusts are forecast just over the limit (up to ${fmtWind(top)} ${unit}) ${when(s)}, so they could be too strong on the day. The JUMP % allows for this.`);
+            }
             if (jumpable.some(x => x.unknownBase)) {
                 notes.push("This far ahead the cloudbase is only an estimate, so treat this day as uncertain.");
             }
@@ -1215,6 +1235,7 @@
             let lowBaseFromMetOffice = false;
             let hasUnknownEstBase = false;
             let affHours = 0;
+            let hasGustClose = false;
 
             for (let h = dayStart; h < Math.min(dayStart + 11, hourly.time.length); h++) {
                 const timeStr = hourly.time[h];
@@ -1231,11 +1252,13 @@
                 if (d.isFog) hasFogWarning = true;
                 if (d.affOk) affHours++;
 
-                scoreSum += assessHour(d).score;
+                const a = assessHour(d);
+                if (a.gustClose) hasGustClose = true;
+                scoreSum += a.score;
                 evaluatedHours++;
             }
             const likelihood = evaluatedHours > 0 ? Math.round(scoreSum / evaluatedHours) : 85;
-            return { likelihood, hasLowCloudbase, lowBaseEstimated: hasLowCloudbase && !lowBaseFromMetOffice, hasUnknownEstBase, hasFogWarning, affHours, evaluatedHours };
+            return { likelihood, hasLowCloudbase, lowBaseEstimated: hasLowCloudbase && !lowBaseFromMetOffice, hasUnknownEstBase, hasFogWarning, hasGustClose, affHours, evaluatedHours };
         }
 
         // [SUB-SECTION: 7-DAY OUTLOOK CARDS RENDERER]
@@ -1313,6 +1336,9 @@
                 const fogWarningHtml = metrics.hasFogWarning
                     ? `<span class="cloudbase-warning-badge" style="background:#fee2e2; color:#991b1b; border-color:#f87171;"><i class="fa-solid fa-triangle-exclamation mr-1"></i> CHECK FOG / MIST</span>`
                     : '';
+                const gustWarningHtml = metrics.hasGustClose
+                    ? `<span class="cloudbase-warning-badge" style="background:#fff7ed; color:#c2410c; border-color:#f97316;"><i class="fa-solid fa-wind mr-1"></i> GUSTS CLOSE TO LIMIT</span>`
+                    : '';
                 // AFF badge only when wind rules AFF out for some or all of the day (keeps the cards short)
                 let affWarningHtml = '';
                 if (metrics.evaluatedHours > 0 && metrics.affHours === 0) {
@@ -1333,6 +1359,7 @@
                             <span class="${badgeClass}" style="width: 100%;">JUMP: ${metrics.likelihood}%</span>
                             ${cloudbaseWarningHtml}
                             ${fogWarningHtml}
+                            ${gustWarningHtml}
                             ${affWarningHtml}
                         </div>
                         <div class="outlook-matrix-mini">
@@ -1660,7 +1687,7 @@
                     baseState: typeof d.base === 'number' ? 'ft' : (d.base === null ? 'clear' : (d.base === 'check' ? 'check' : 'nodata')),
                     baseEstimated: d.baseEstimated,
                     fog: d.isFog, affOk: d.affOk,
-                    score: a.score, issues: a.issues,
+                    score: a.score, issues: a.issues, gustClose: a.gustClose,
                     airportSky: d.airportSky || null,
                     models
                 });
