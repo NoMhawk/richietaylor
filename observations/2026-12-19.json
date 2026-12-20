@@ -787,6 +787,61 @@
    "vis": 9.7,
    "wg": null,
    "ws": 6
+  },
+  "2026-12-19T22:20Z": {
+   "base": 0,
+   "ceiling": 0,
+   "cloud": 100,
+   "dir": 10,
+   "fog": false,
+   "issues": [
+    "rain",
+    "lowbase"
+   ],
+   "lowest": 0,
+   "rain": true,
+   "raw": "METAR EGDY 192220Z AUTO 01008KT 9999 DZ OVC006/// 07/07 Q0979",
+   "station": "EGDY",
+   "time": "2026-12-19T22:20Z",
+   "vis": 9.7,
+   "wg": null,
+   "ws": 9
+  },
+  "2026-12-19T23:00Z": {
+   "base": 0,
+   "ceiling": 0,
+   "cloud": 100,
+   "dir": 360,
+   "fog": false,
+   "issues": [
+    "lowbase"
+   ],
+   "lowest": 0,
+   "rain": false,
+   "raw": "METAR EGDY 192250Z AUTO 36009KT 9999 // OVC007/// 08/07 Q0980",
+   "station": "EGDY",
+   "time": "2026-12-19T23:00Z",
+   "vis": 9.7,
+   "wg": null,
+   "ws": 10
+  },
+  "2026-12-19T23:20Z": {
+   "base": 36,
+   "ceiling": 36,
+   "cloud": 100,
+   "dir": 350,
+   "fog": false,
+   "issues": [
+    "lowbase"
+   ],
+   "lowest": 36,
+   "rain": false,
+   "raw": "METAR EGDY 192320Z AUTO 35008KT 9999 // OVC008/// 08/07 Q0980",
+   "station": "EGDY",
+   "time": "2026-12-19T23:20Z",
+   "vis": 9.7,
+   "wg": null,
+   "ws": 9
   }
  },
  "EGTE": {
@@ -1368,6 +1423,60 @@
    "vis": 9.7,
    "wg": null,
    "ws": 14
+  },
+  "2026-12-19T22:20Z": {
+   "base": 265,
+   "ceiling": 265,
+   "cloud": 75,
+   "dir": 360,
+   "fog": false,
+   "issues": [
+    "lowbase"
+   ],
+   "lowest": 265,
+   "rain": false,
+   "raw": "METAR EGTE 192220Z 36010KT 9999 BKN010 07/06 Q0980",
+   "station": "EGTE",
+   "time": "2026-12-19T22:20Z",
+   "vis": 9.7,
+   "wg": null,
+   "ws": 12
+  },
+  "2026-12-19T23:00Z": {
+   "base": 265,
+   "ceiling": 265,
+   "cloud": 75,
+   "dir": 340,
+   "fog": false,
+   "issues": [
+    "lowbase"
+   ],
+   "lowest": 265,
+   "rain": false,
+   "raw": "METAR EGTE 192250Z 34009KT 9999 BKN010 07/06 Q0981",
+   "station": "EGTE",
+   "time": "2026-12-19T23:00Z",
+   "vis": 9.7,
+   "wg": null,
+   "ws": 10
+  },
+  "2026-12-19T23:20Z": {
+   "base": 265,
+   "ceiling": 265,
+   "cloud": 75,
+   "dir": 350,
+   "fog": false,
+   "issues": [
+    "lowbase"
+   ],
+   "lowest": 265,
+   "rain": false,
+   "raw": "METAR EGTE 192320Z 35013KT 9999 BKN010 08/06 Q0981",
+   "station": "EGTE",
+   "time": "2026-12-19T23:20Z",
+   "vis": 9.7,
+   "wg": null,
+   "ws": 15
   }
  }
 }
