@@ -772,10 +772,31 @@ def summarise_rows(rows):
     return s
 
 
+CALIBRATION_BANDS = ((0, 0), (1, 19), (20, 39), (40, 59), (60, 79), (80, 100))
+
+
+def calibration(rows):
+    """Can the card's JUMP % be taken at face value? For each band of JUMP %, what share of
+    daylight hours turned out jumpable on average, and how many of those days were jump days
+    (half or more of the hours jumpable). Each forecast issue counts, so one date appears
+    several times (different lead times and airports): "dates" says how many real days."""
+    out = []
+    for lo, hi in CALIBRATION_BANDS:
+        b = [r for r in rows if num(r["fc_likelihood"]) is not None and num(r["ob_pct"]) is not None
+             and lo <= num(r["fc_likelihood"]) <= hi]
+        if not b:
+            continue
+        out.append({"band": f"{lo}-{hi}" if lo != hi else f"{lo}", "n": len(b), "dates": len({r["date"] for r in b}),
+                    "said_pct": round(mean(num(r["fc_likelihood"]) for r in b)),
+                    "actual_pct": round(mean(num(r["ob_pct"]) for r in b)),
+                    "jump_days_pct": round(100 * sum(num(r["ob_pct"]) >= 50 for r in b) / len(b))})
+    return out
+
+
 def summarise_days(rows):
     pct = err_stats([(num(r["fc_likelihood"]), num(r["ob_pct"])) for r in rows])
     verdict = verdict_stats([(num(r["fc_likelihood"]) >= 50, num(r["ob_pct"]) >= 50) for r in rows])
-    return {"jump_pct": pct, "day_verdict_50pct": verdict}
+    return {"jump_pct": pct, "day_verdict_50pct": verdict, "calibration": calibration(rows)}
 
 
 def dunk_base_comparison(rows):

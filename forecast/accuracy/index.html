@@ -410,6 +410,24 @@
         </div>`;
     }
 
+    // ---------- calibration: can the JUMP % be taken at face value? ----------
+    function renderCalibration(w) {
+        const cal = (w.days && w.days.overall && w.days.overall.calibration) || [];
+        if (!cal.length) return '';
+        const rowsHtml = cal.map(b => {
+            const gap = b.actual_pct - b.said_pct;
+            const words = Math.abs(gap) <= 10 ? pill('good', 'About right') : pill(Math.abs(gap) <= 25 ? 'ok' : 'bad', gap > 0 ? `${gap} pts too low` : `${-gap} pts too high`);
+            return `<tr><td>${esc(b.band)}%</td><td>${b.said_pct}%</td><td>${b.actual_pct}%</td><td>${b.jump_days_pct}%</td><td>${words}</td><td class="muted">${b.n} (${b.dates} days)</td></tr>`;
+        }).join('');
+        return `<div class="panel">
+            <h2><i class="fa-solid fa-scale-balanced"></i>Can you trust the JUMP %?</h2>
+            <p class="sub">Days grouped by the JUMP % the cards showed. If the % is honest, "said" and "actually jumpable" match. "Turned into jump days" is the share where half or more of the daylight hours were jumpable. Each forecast counts, so one day appears several times (different airports and lead times); the last column says how many real days are behind each row.</p>
+            <div class="table-wrapper"><table>
+                <thead><tr><th>Card said</th><th>Average said</th><th>Actually jumpable</th><th>Turned into jump days</th><th></th><th>Checks</th></tr></thead>
+                <tbody>${rowsHtml}</tbody></table></div>
+        </div>`;
+    }
+
     // ---------- breakdown tables ----------
     function cell(s, fmtFn, gradeFn) {
         if (!has(s)) return `<td>${dash}</td>`;
@@ -525,6 +543,7 @@
         content.innerHTML = `<div style="display:flex; flex-direction:column; gap:1.25rem;">
             ${renderSummary(w)}
             ${renderTiles(w)}
+            ${renderCalibration(w)}
             ${renderDays()}
             ${renderTables(w)}
             ${renderReports()}
