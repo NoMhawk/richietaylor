@@ -80,7 +80,7 @@ SOLID_BASE_FT = 3500          # solid: jumpable with a ceiling of at least this
 SOLID_LOW_BASE_FT = 2500      # ...or at least this when the wind and gusts are light
 LIGHT_WIND_MPH = 17           # CONFIG.lightWindMph (the AFF limit, 15 kt)
 CLOUD_TOP_FT = 15000          # CONFIG.cloudTopFt: cloud above this doesn't matter
-RAIN_PROB_PCT = 25            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4)
+RAIN_PROB_PCT = 40            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4, 25 until v5.8)
 
 COVER_PCT = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "CAVOK": 0,
              "FEW": 19, "SCT": 44, "BKN": 75, "OVC": 100, "OVX": 100, "VV": 100}
