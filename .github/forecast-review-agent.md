@@ -72,6 +72,15 @@ Exeter and Yeovilton are lower and more sheltered. So:
 3. Commit and push the report to `forecast-data`.
 4. If a tuning change is justified (rules below), make it on `main`, then mention it in the report.
 
+## Pending owner checks
+
+- **27 Dec 2026 (first review after the v5.8 lock ends): gust zero point.** Rich asked whether
+  `CONFIG.gustEaseToMph` should be 27 instead of 30. On 20 Dec, replaying 30 days against the
+  airports: 30 mph gave 552 wrong "no" / 434 wrong "yes" hours, 27 mph gave 607 / 393; against
+  Met Office Dunkeswell gusts (4 days): 116 / 68 vs 140 / 62. Re-run this with the extra week of
+  `DKMO` gusts and put both kinds of miss and the day-% calibration for 27 and 30 in the report.
+  Recommend only; the owner decides.
+
 ## Tuning rules - what you may change
 
 **Owner change on 2026-12-08 (v5.4):** `cloudbaseBiasFt` was set to -300 by the owner, the rain cut-off
