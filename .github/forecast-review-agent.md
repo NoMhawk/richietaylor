@@ -55,6 +55,14 @@ Exeter and Yeovilton are lower and more sheltered. So:
      (e.g. "10:00: RichBot said 900 ft, Exeter had 2,800 ft"). Say so plainly if there is no data.
    - **Running totals**: jump / no-jump calls right (last 7 and 30 days), wind error, cloudbase error,
      number of hours checked, and days of data so far.
+     Always give the two kinds of miss separately ("said no, was jumpable" and "said yes, wasn't"):
+     a wrong "yes" sends staff and customers to the airfield for nothing, so the two don't cost the same.
+   - **Can the JUMP % be trusted?** Management decides on the card's JUMP %, so report calibration
+     every day from `windows.last_30_days.days.overall.calibration` in `summary.json`: for each band,
+     what the cards said against the share of hours actually jumpable, and how many real days sit
+     behind it (`dates`). Say in one line whether the % can be taken at face value, and where it
+     can't (e.g. "0% days were 29% jumpable; 60-79% is about right"). Treat a band with fewer than
+     5 dates as too thin to judge.
    - **Tuning**: any change you made today (exact values before and after, and why), or why you made
      none (e.g. "only 6 of the 14 days of data needed yet").
    - **Recommendations** for the owner, only when you have something new to recommend.

@@ -1,10 +1,34 @@
 <!-- ========================================================================= -->
-<!-- REVISION: v5.7                                                            -->
+<!-- REVISION: v5.8                                                            -->
 <!-- SYSTEM: RichBot - Skydive Southwest Flight Line Forecast                  -->
 <!-- TARGET FILE: forecast/index.html                                          -->
 <!-- BACKUPS: previous versions are kept in forecast/revisions/                -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v5.8 (2026-12-20) - fewer "no jump" calls on jumpable days              -->
+<!--   - Rain cut-off 25% -> 40% (CONFIG.rainLimitPct). Since 8 Dec, hours   -->
+<!--     forecast at 25-39% rain had rain only 14% of the time and were       -->
+<!--     jumpable 56% of the time. 40-49% stays a no (jumpable only 41%).    -->
+<!--     The 25% cut-off (v5.4) came from 94 hours in a very wet spell.      -->
+<!--   - Airports override the model's cloud for the next few hours. The     -->
+<!--     page reads the latest Exeter and Yeovilton reports (airports/latest -->
+<!--     .json on forecast-data, saved every 30 min by the Dunkeswell logger -->
+<!--     job, with forecast-verify's observations/ as backup). When both are -->
+<!--     under 90 min old and agree, hours from now to +3 h use them instead -->
+<!--     of the model's cloud: both showing blue (no cloud problem on the    -->
+<!--     same rule as the accuracy check) clears "low cloud" and "solid       -->
+<!--     cloud"; both reporting a cloud problem adds it. Wind, rain and fog  -->
+<!--     still come from the forecast. The live panel says when this is on.  -->
+<!--     Replay on 108 hours forecast 0-3 h ahead: wrong "no" 37 -> 15,      -->
+<!--     wrong "yes" 7 -> 9.                                                 -->
+<!--   - Gusts just over the limit are a close call, not a certain no. With  -->
+<!--     the mean wind 23 mph or less, gusts of 24-29 mph no longer make the  -->
+<!--     hour 0: its score falls in a straight line to 0 at 30 mph            -->
+<!--     (CONFIG.gustEaseToMph), e.g. 24 mph keeps 6/7, 27 mph 3/7. Cards    -->
+<!--     show GUSTS CLOSE TO LIMIT and the outlook says gusts could be over. -->
+<!--     30 mph+ gusts, or mean wind over 23, are still a no. Ops limit       -->
+<!--     unchanged. Replay (30 days): day JUMP % average 21% -> 25% against  -->
+<!--     43% actual; hourly wrong "no" 746 -> 552, wrong "yes" 342 -> 434.    -->
 <!-- v5.7 (2026-12-19) - cloud rule now follows how jumps are decided        -->
 <!--   (PROPOSAL: the numbers are Rich's description, for the DZ to confirm) -->
 <!--   - Broken cloud (cover below CONFIG.solidCloudPct, 90%): jumpable if    -->
@@ -344,7 +368,7 @@
     <!-- [SECTION: CONFIGURATION & SETTINGS BLOCK] -->
     <script>
         const CONFIG = {
-            revision: "v5.7",
+            revision: "v5.8",
             systemName: "RichBot",
             locationName: "Skydive Southwest, Dunkeswell Airfield",
             latitude: 50.880,
@@ -353,7 +377,7 @@
             timezone: "Europe/London",
             refreshIntervalMinutes: 5,
             affWindLimitMph: 17,            // AFF student limit: 15 knots. Wind OR gusts above this = not AFF suitable
-            rainLimitPct: 25,               // rain probability at or above this = not jumpable (was 50 until v5.4)
+            rainLimitPct: 40,               // rain probability at or above this = not jumpable (50 until v5.4, 25 until v5.8)
             estUnknownBaseFactor: 0.5,      // score multiplier when the estimated base is "clear" or CHECK (beyond Met Office range)
             // Cloud rule (v5.7, proposal for the DZ to confirm). "Solid" = no blue to see between the clouds.
             solidCloudPct: 90,              // cloud below 15k at or above this = solid (below it = broken, blue showing)
@@ -362,6 +386,10 @@
             lightWindMph: 17,               // "light wind" for the line above: wind AND gusts at or under this (17 mph = 15 kt, the AFF limit)
             clearAbovePct: 25,              // "clear above 5,000 ft": the 5-10k and 10-15k cloud bands both under this
             minBaseFt: 2000,                // base under this = no jump, broken or solid
+            gustEaseToMph: 30,              // v5.8: gusts over 23 but under this (mean wind 23 or less) are not an automatic no:
+                                            //   the hour's score falls in a straight line to 0 at this, with a "gusts close" warning
+            airportSkyHours: 3,             // v5.8: hours ahead (from now) where the airports' latest cloud replaces the model's
+            airportSkyMaxAgeMin: 90,        // ...only when both airport reports are at most this old
             cloudbaseCoverThreshold: 50,    // % cloud cover at a level that counts as the cloudbase (estimate)
             minCloudForBase: 25,
             cloudTopFt: 15000,              // cloud % only counts cloud below this height above the airfield (~16k ft above sea level)            // ignore a Met Office base if Low and Mid cloud are both below this %
@@ -429,6 +457,7 @@
                 </div>
                 <div id="live-body" class="live-grid"><p class="live-note">Loading...</p></div>
                 <p id="live-compare" class="live-note"></p>
+                <p id="airport-sky" class="live-note"></p>
             </div>
 
             <!-- [SUB-SECTION: 1. MASTER ALL-DAY HOURLY TRAFFIC LIGHT MATRIX] -->
@@ -716,6 +745,7 @@
 
                 const modelResults = await Promise.all(modelPromises);
                 buildUkmoBase(await ukmoPromise);
+                await fetchAirportSky();
                 multiModelData = {};
                 modelResults.forEach(item => {
                     multiModelData[item.key] = item.data;
@@ -911,6 +941,7 @@
             return {
                 temp, dew, hum, code, rain, vis, low, mid, high, total, ws, wg,
                 cloud, bands, cloudAbove,
+                airportSky: airportSkyFor(h.time[i]),
                 dir: blendedWind.dir[i],
                 base: cloudbase.base,
                 baseEstimated: cloudbase.estimated,
@@ -948,11 +979,17 @@
         // Returns the problems for the hour and a 0-100 score.
         function assessHour(d) {
             const issues = [];
-            if (d.ws > 23 || d.wg > 23) issues.push('wind');
+            // Gusts just over 23 are a close call, not a certain no (v5.8): eased below
+            const gustClose = d.ws <= 23 && d.wg > 23 && d.wg < CONFIG.gustEaseToMph;
+            if (d.ws > 23 || (d.wg > 23 && !gustClose)) issues.push('wind');
             if (d.rain >= CONFIG.rainLimitPct) issues.push('rain');
             if (d.isFog) issues.push('fog');
             else if (d.vis < 3) issues.push('vis');
-            if (isLowBase(d.base)) issues.push('lowbase');
+            if (d.airportSky === 'blue') {
+                // both airports show blue right now: no cloud problem for the next few hours (v5.8)
+            } else if (d.airportSky === 'lowbase' || d.airportSky === 'cloud') {
+                issues.push(d.airportSky);                          // both airports report a cloud problem
+            } else if (isLowBase(d.base)) issues.push('lowbase');
             else if (solidCloudBlocks(d)) issues.push('cloud');
 
             let score = 0;
@@ -962,8 +999,10 @@
                 if ((typeof d.base === 'number' && d.base < 3500) || d.base === 'check') score -= 15;
                 // Beyond the Met Office range an estimated "clear" sky was often wrong: half marks
                 if (isUnknownEstBase(d)) score = Math.round(score * CONFIG.estUnknownBaseFactor);
+                // Gusts over 23 but under CONFIG.gustEaseToMph: 24 mph keeps most of the score, 29 very little
+                if (gustClose) score = Math.round(score * (CONFIG.gustEaseToMph - d.wg) / (CONFIG.gustEaseToMph - 23));
             }
-            return { issues, score: Math.max(0, score) };
+            return { issues, score: Math.max(0, score), gustClose: gustClose && issues.length === 0 };
         }
 
         // Plain-English day summary for office staff, written the way you'd explain the
@@ -986,8 +1025,8 @@
                 const hourNum = parseInt(hourly.time[h].split('T')[1].split(':')[0]);
                 if (hourNum > sunsetHour) continue;
                 const d = getHourData(h);
-                const { issues, score } = assessHour(d);
-                hours.push({ hour: hourNum, issues, score, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
+                const { issues, score, gustClose } = assessHour(d);
+                hours.push({ hour: hourNum, issues, score, gustClose, ws: d.ws, wg: d.wg, dir: d.dir, cloudCover: d.cloud, affOk: d.affOk, unknownBase: isUnknownEstBase(d) });
             }
 
             return writeOutlook(hours, { sunsetHour, wind: dispWind, unit: windUnitLabel(), affLimit: dispWind(CONFIG.affWindLimitMph) });
@@ -1143,6 +1182,12 @@
             // ---- Notes for the office ----
             const notes = [];
             const jumpable = hours.filter(x => x.issues.length === 0);
+            const close = jumpable.filter(x => x.gustClose);
+            if (close.length) {
+                const top = Math.max(...close.map(x => x.wg));
+                const s = { start: close[0].hour, end: close[close.length - 1].hour };
+                notes.push(`Gusts are forecast just over the limit (up to ${fmtWind(top)} ${unit}) ${when(s)}, so they could be too strong on the day. The JUMP % allows for this.`);
+            }
             if (jumpable.some(x => x.unknownBase)) {
                 notes.push("This far ahead the cloudbase is only an estimate, so treat this day as uncertain.");
             }
@@ -1190,6 +1235,7 @@
             let lowBaseFromMetOffice = false;
             let hasUnknownEstBase = false;
             let affHours = 0;
+            let hasGustClose = false;
 
             for (let h = dayStart; h < Math.min(dayStart + 11, hourly.time.length); h++) {
                 const timeStr = hourly.time[h];
@@ -1206,11 +1252,13 @@
                 if (d.isFog) hasFogWarning = true;
                 if (d.affOk) affHours++;
 
-                scoreSum += assessHour(d).score;
+                const a = assessHour(d);
+                if (a.gustClose) hasGustClose = true;
+                scoreSum += a.score;
                 evaluatedHours++;
             }
             const likelihood = evaluatedHours > 0 ? Math.round(scoreSum / evaluatedHours) : 85;
-            return { likelihood, hasLowCloudbase, lowBaseEstimated: hasLowCloudbase && !lowBaseFromMetOffice, hasUnknownEstBase, hasFogWarning, affHours, evaluatedHours };
+            return { likelihood, hasLowCloudbase, lowBaseEstimated: hasLowCloudbase && !lowBaseFromMetOffice, hasUnknownEstBase, hasFogWarning, hasGustClose, affHours, evaluatedHours };
         }
 
         // [SUB-SECTION: 7-DAY OUTLOOK CARDS RENDERER]
@@ -1288,6 +1336,9 @@
                 const fogWarningHtml = metrics.hasFogWarning
                     ? `<span class="cloudbase-warning-badge" style="background:#fee2e2; color:#991b1b; border-color:#f87171;"><i class="fa-solid fa-triangle-exclamation mr-1"></i> CHECK FOG / MIST</span>`
                     : '';
+                const gustWarningHtml = metrics.hasGustClose
+                    ? `<span class="cloudbase-warning-badge" style="background:#fff7ed; color:#c2410c; border-color:#f97316;"><i class="fa-solid fa-wind mr-1"></i> GUSTS CLOSE TO LIMIT</span>`
+                    : '';
                 // AFF badge only when wind rules AFF out for some or all of the day (keeps the cards short)
                 let affWarningHtml = '';
                 if (metrics.evaluatedHours > 0 && metrics.affHours === 0) {
@@ -1308,6 +1359,7 @@
                             <span class="${badgeClass}" style="width: 100%;">JUMP: ${metrics.likelihood}%</span>
                             ${cloudbaseWarningHtml}
                             ${fogWarningHtml}
+                            ${gustWarningHtml}
                             ${affWarningHtml}
                         </div>
                         <div class="outlook-matrix-mini">
@@ -1635,7 +1687,8 @@
                     baseState: typeof d.base === 'number' ? 'ft' : (d.base === null ? 'clear' : (d.base === 'check' ? 'check' : 'nodata')),
                     baseEstimated: d.baseEstimated,
                     fog: d.isFog, affOk: d.affOk,
-                    score: a.score, issues: a.issues,
+                    score: a.score, issues: a.issues, gustClose: a.gustClose,
+                    airportSky: d.airportSky || null,
                     models
                 });
             });
@@ -1708,6 +1761,85 @@
             } else {
                 note.className = 'live-note';
                 note.textContent = 'The Met Office reading is on trial: shown for comparison only, not used in the forecast or the JUMP %. A comparison with the Flight School station appears here once there are enough matching hours.';
+            }
+        }
+
+        // [SUB-SECTION: AIRPORT SKY NOW (v5.8)]
+        // The forecast's cloud cover can't tell scattered from solid, but the airports can.
+        // The newest Exeter and Yeovilton reports (airports/latest.json and observations/ on
+        // forecast-data, parsed with the same cloud rule as the accuracy check) stand in for
+        // the model's cloud for the next CONFIG.airportSkyHours hours, but only when both are
+        // fresh and agree. 'blue' = no cloud problem at either; 'lowbase'/'cloud' = both have one.
+        let airportSky = { verdict: null, from: null, reports: [] };
+
+        async function fetchAirportSky() {
+            airportSky = { verdict: null, from: null, reports: [] };
+            try {
+                const now = new Date();
+                const day = now.toISOString().slice(0, 10);
+                const prev = new Date(now - 864e5).toISOString().slice(0, 10);
+                const get = f => fetch(`${LIVE_RAW}${f}?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+                // airports/latest.json: every 30 min (Dunkeswell logger); observations/: forecast-verify, often hours late
+                const [latest, a, b] = await Promise.all([get('airports/latest.json'), get(`observations/${prev}.json`), get(`observations/${day}.json`)]);
+                const reports = ['EGTE', 'EGDY'].map(st => {
+                    const all = Object.values({ ...((a || {})[st] || {}), ...((b || {})[st] || {}) });
+                    if (latest && latest[st] && latest[st].time) all.push(latest[st]);
+                    all.sort((x, y) => x.time < y.time ? -1 : 1);
+                    return all.length ? all[all.length - 1] : null;
+                });
+                if (reports.some(r => !r)) return;
+                const ageMin = r => (Date.now() - new Date(r.time.replace('Z', ':00Z'))) / 60000;
+                if (reports.some(r => ageMin(r) > CONFIG.airportSkyMaxAgeMin || ageMin(r) < -15)) return;
+                const cloudIssue = r => (r.issues || []).includes('lowbase') ? 'lowbase' : ((r.issues || []).includes('cloud') ? 'cloud' : null);
+                const [e, y] = reports.map(cloudIssue);
+                let verdict = null;
+                if (!e && !y) verdict = 'blue';
+                else if (e && y) verdict = (e === 'lowbase' || y === 'lowbase') ? 'lowbase' : 'cloud';
+                const oldest = reports.reduce((m, r) => r.time < m ? r.time : m, reports[0].time);
+                airportSky = { verdict, from: new Date(oldest.replace('Z', ':00Z')), reports };
+            } catch (e) {
+                console.warn('Airport reports unavailable; using the model cloud only.', e);
+            } finally {
+                renderAirportSkyNote();
+            }
+        }
+
+        // 'blue', 'lowbase', 'cloud' or null for one forecast hour ("YYYY-MM-DDTHH:00", local time)
+        function airportSkyFor(t) {
+            if (!airportSky.verdict || !t) return null;
+            const now = Date.now();
+            const thisHour = localHourKey(new Date(now));
+            const lastHour = localHourKey(new Date(now + CONFIG.airportSkyHours * 3600e3));
+            return (t.slice(0, 13) >= thisHour && t.slice(0, 13) <= lastHour) ? airportSky.verdict : null;
+        }
+
+        // "YYYY-MM-DDTHH" for a moment, in the forecast's time zone (Europe/London)
+        function localHourKey(date) {
+            const p = {};
+            new Intl.DateTimeFormat('en-GB', { timeZone: CONFIG.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+                .formatToParts(date).forEach(x => { p[x.type] = x.value; });
+            return `${p.year}-${p.month}-${p.day}T${p.hour}`;
+        }
+
+        function renderAirportSkyNote() {
+            const el = document.getElementById('airport-sky');
+            if (!el) return;
+            const v = airportSky.verdict;
+            const strip = raw => (raw || '').replace(/^METAR\s+\S+\s+\S+\s+/, '').split(/\s(?:TEMPO|BECMG|NOSIG|RMK)\b/)[0];
+            const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+            const names = { EGTE: 'Exeter', EGDY: 'Yeovilton' };
+            const list = airportSky.reports.filter(Boolean).map(r => `${names[r.station] || r.station} <code>${esc(strip(r.raw))}</code>`).join('; ');
+            if (v === 'blue') {
+                el.className = 'live-note';
+                el.innerHTML = `<i class="fa-solid fa-sun" style="color:#d97706"></i> <b>Airports show blue sky now.</b> The next ${CONFIG.airportSkyHours} hours use this instead of the model's cloud (wind, rain and fog still come from the forecast). ${list}`;
+            } else if (v) {
+                el.className = 'live-note warn';
+                el.innerHTML = `<i class="fa-solid fa-cloud"></i> <b>Both airports report ${v === 'lowbase' ? 'low' : 'solid'} cloud now.</b> The next ${CONFIG.airportSkyHours} hours count it as a no for cloud. ${list}`;
+            } else {
+                el.className = 'live-note';
+                el.textContent = airportSky.reports.length
+                    ? "Exeter and Yeovilton disagree about the cloud right now, so the forecast uses the model's cloud."
+                    : "No up-to-date airport reports, so the forecast uses the model's cloud.";
             }
         }
 

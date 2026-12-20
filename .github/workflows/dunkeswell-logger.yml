@@ -1,7 +1,8 @@
 name: Dunkeswell Station Logger
 
 # Logs Dunkeswell's own Davis weather station (the WeatherLink feed behind
-# dunkeswell.co.uk/weather) every 10 minutes to dunkeswell/ on the `forecast-data` branch.
+# dunkeswell.co.uk/weather) every 10 minutes to dunkeswell/ on the `forecast-data` branch,
+# and the newest Exeter/Yeovilton airport reports to airports/latest.json (read by the page).
 # The feed has no history, so readings must be taken as they happen. GitHub drops most
 # scheduled runs, so each job runs for about 5.5 hours, sampling every 10 minutes and
 # saving every 30, then starts the next job itself. The schedule only restarts the chain
@@ -53,11 +54,11 @@ jobs:
           git config user.name "richbot-verify"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           save() {
-            git add -A dunkeswell
+            git add -A dunkeswell airports
             git diff --cached --quiet && return 0
             git commit -q -m "Dunkeswell station $(date -u +%Y-%m-%dT%H:%MZ)"
             # forecast-verify and the review agent also push to forecast-data; they never
-            # touch dunkeswell/, so a rebase onto them is always clean.
+            # touch dunkeswell/ or airports/, so a rebase onto them is always clean.
             for i in 1 2 3 4; do git push -q && return 0; sleep 5; git pull --rebase -q || return 1; done
             return 1
           }
