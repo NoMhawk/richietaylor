@@ -1,19 +1,22 @@
 {
  "EGDY": {
-  "base": 2836,
-  "ceiling": 2836,
+  "base": 1936,
+  "ceiling": 1936,
   "cloud": 100,
-  "dir": 200,
+  "dir": 220,
   "fog": false,
-  "issues": [],
-  "lowest": 2836,
-  "rain": false,
-  "raw": "METAR EGDY 230050Z AUTO 20007KT 9999 OVC036/// 08/05 Q1018",
+  "issues": [
+   "rain",
+   "lowbase"
+  ],
+  "lowest": 1936,
+  "rain": true,
+  "raw": "METAR EGDY 230120Z AUTO 22008KT 9999 DZ OVC027/// 08/05 Q1018",
   "station": "EGDY",
-  "time": "2026-12-23T01:00Z",
+  "time": "2026-12-23T01:20Z",
   "vis": 9.7,
   "wg": null,
-  "ws": 8
+  "ws": 9
  },
- "written": "2026-12-23T01:12Z"
+ "written": "2026-12-23T01:42Z"
 }
