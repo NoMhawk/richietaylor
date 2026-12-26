@@ -1,41 +1,43 @@
 {
  "EGDY": {
-  "base": 436,
-  "ceiling": 436,
+  "base": 36,
+  "ceiling": 36,
   "cloud": 100,
   "dir": 200,
   "fog": false,
   "issues": [
    "wind",
+   "rain",
    "lowbase"
   ],
-  "lowest": 436,
-  "rain": false,
-  "raw": "METAR EGDY 261250Z AUTO 20024G35KT 9999 OVC012/// 13/11 Q1015",
+  "lowest": 36,
+  "rain": true,
+  "raw": "METAR EGDY 261320Z AUTO 20024G35KT 3100 RA OVC008/// 12/11 Q1015",
   "station": "EGDY",
-  "time": "2026-12-26T13:00Z",
-  "vis": 9.7,
+  "time": "2026-12-26T13:20Z",
+  "vis": 3.1,
   "wg": 40,
   "ws": 28
  },
  "EGTE": {
-  "base": 465,
-  "ceiling": 465,
+  "base": 265,
+  "ceiling": 265,
   "cloud": 75,
-  "dir": 210,
+  "dir": 280,
   "fog": false,
   "issues": [
+   "wind",
    "rain",
    "lowbase"
   ],
-  "lowest": 465,
+  "lowest": 265,
   "rain": true,
-  "raw": "METAR EGTE 261250Z 21018KT 6000 -RA BKN012 12/11 Q1016",
+  "raw": "METAR EGTE 261320Z 28019G31KT 6000 -RA BKN010 10/08 Q1018 RERA",
   "station": "EGTE",
-  "time": "2026-12-26T13:00Z",
+  "time": "2026-12-26T13:20Z",
   "vis": 6.0,
-  "wg": null,
-  "ws": 21
+  "wg": 36,
+  "ws": 22
  },
- "written": "2026-12-26T13:13Z"
+ "written": "2026-12-26T13:43Z"
 }
