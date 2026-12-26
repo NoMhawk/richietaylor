@@ -3,7 +3,7 @@
   "base": 136,
   "ceiling": 136,
   "cloud": 100,
-  "dir": 280,
+  "dir": 270,
   "fog": false,
   "issues": [
    "rain",
@@ -11,31 +11,28 @@
   ],
   "lowest": 136,
   "rain": true,
-  "raw": "METAR EGDY 261450Z AUTO 28011KT 5000 RA OVC009/// 08/07 Q1018",
+  "raw": "METAR EGDY 261520Z AUTO 27009KT 9000 RA OVC009/// 07/06 Q1018",
   "station": "EGDY",
-  "time": "2026-12-26T15:00Z",
-  "vis": 5.0,
-  "wg": null,
-  "ws": 13
- },
- "EGTE": {
-  "base": 1265,
-  "ceiling": 1265,
-  "cloud": 75,
-  "dir": 260,
-  "fog": false,
-  "issues": [
-   "rain",
-   "lowbase"
-  ],
-  "lowest": 1265,
-  "rain": true,
-  "raw": "METAR EGTE 261450Z 26009KT 230V290 9999 -RA BKN020 08/06 Q1019 RERA",
-  "station": "EGTE",
-  "time": "2026-12-26T15:00Z",
-  "vis": 9.7,
+  "time": "2026-12-26T15:20Z",
+  "vis": 9.0,
   "wg": null,
   "ws": 10
  },
- "written": "2026-12-26T15:13Z"
+ "EGTE": {
+  "base": 1265,
+  "ceiling": null,
+  "cloud": 44,
+  "dir": 250,
+  "fog": false,
+  "issues": [],
+  "lowest": 1265,
+  "rain": false,
+  "raw": "METAR EGTE 261520Z COR 25013KT 9999 SCT020CB 08/06 Q1019",
+  "station": "EGTE",
+  "time": "2026-12-26T15:20Z",
+  "vis": 9.7,
+  "wg": null,
+  "ws": 15
+ },
+ "written": "2026-12-26T15:44Z"
 }
