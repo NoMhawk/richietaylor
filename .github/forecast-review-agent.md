@@ -87,6 +87,12 @@ rule, so jump-call figures before and after are comparable on the actual side. T
 ops rules for the drop zone to set, not tuning: never change them. Count v5.7 as a tuning change for the
 7-day rule.
 
+**Owner change on 2026-12-26 (scoring only):** scattered cloud (SCT) under 1,500 ft above Dunkeswell now
+counts as not jumpable in the accuracy check; few (FEW) cloud does not. Every saved airport pair was
+re-marked, so do not compare jump-call or calibration figures with reports written before this date.
+The forecast page did not change, so this does not count for the 7-day rule. The live page's use of the
+airport reports and the jumpable-days tally still use the old rule.
+
 Only these values in `CONFIG.tuning` in `forecast/index.html`:
 
 | Setting | Allowed range | Max change per step | When |
