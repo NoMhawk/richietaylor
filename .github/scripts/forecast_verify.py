@@ -78,6 +78,8 @@ HEAVY_CLOUD_PCT = 90          # forecast "solid" cloud (CONFIG.solidCloudPct); k
 # overcast (OVC) or sky-obscured (VV) layer below CLOUD_TOP_FT: no blue showing.
 SOLID_BASE_FT = 3500          # solid: jumpable with a ceiling of at least this
 SOLID_LOW_BASE_FT = 2500      # ...or at least this when the wind and gusts are light
+SCT_LOW_FT = 1500             # scoring only (Rich, 26 Dec 2026): scattered cloud below this is a no,
+                              # few (FEW) is fine. See rejudge_cloud().
 LIGHT_WIND_MPH = 17           # CONFIG.lightWindMph (the AFF limit, 15 kt)
 CLOUD_TOP_FT = 15000          # CONFIG.cloudTopFt: cloud above this doesn't matter
 RAIN_PROB_PCT = 40            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4, 25 until v5.8)
@@ -202,6 +204,7 @@ def take_snapshot(data_dir, now, force=False):
 METAR_ELEV_FT = {"EGTE": 102, "EGDY": 75}   # airport heights, for re-judging stored reports
 TREND_RE = re.compile(r"\b(?:TEMPO|BECMG|NOSIG|RMK)\b")
 SOLID_RE = re.compile(r"\b(?:OVC|VV)(\d{3}|///)")
+SCT_RE = re.compile(r"\bSCT(\d{3})")
 
 
 def solid_cloud_issue(solid, ceiling, ws, wg):
@@ -230,11 +233,26 @@ def solid_from_raw(raw, station):
     return False
 
 
+def low_scattered(raw, station):
+    """True when the raw METAR (before any trend or remarks) has scattered cloud lower than
+    SCT_LOW_FT above Dunkeswell."""
+    if not raw or station not in METAR_ELEV_FT:
+        return False
+    return any(int(h) * 100 + METAR_ELEV_FT[station] - AIRFIELD_ELEV_FT < SCT_LOW_FT
+               for h in SCT_RE.findall(TREND_RE.split(raw)[0]))
+
+
 def rejudge_cloud(issues, raw, station, ceiling, ws, wg):
     """Re-judge a stored airport report on the current cloud rule. Keeps the wind, rain,
-    fog and visibility issues and replaces the cloud ones."""
+    fog and visibility issues and replaces the cloud ones.
+
+    The low scattered cloud rule lives here, not in parse_metar(), on purpose: the forecast
+    page reads the "issues" parse_metar() saves (airports/latest.json, observations/) to adjust
+    the next 3 hours, and the jumpable-days tally uses it too. Here it changes the scoring only."""
     keep = [i for i in issues if i not in ("lowbase", "cloud")]
     c = solid_cloud_issue(solid_from_raw(raw, station), num(ceiling), num(ws), num(wg))
+    if c != "lowbase" and low_scattered(raw, station):
+        c = "lowbase"
     return keep + ([c] if c else [])
 
 
@@ -848,7 +866,7 @@ def build_summary(data_dir, now, pair_rows, day_rows):
                "ops_wind_mph": OPS_WIND_MPH, "low_base_ft": LOW_BASE_FT, "poor_vis_km": POOR_VIS_KM,
                "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT,
                "solid_base_ft": SOLID_BASE_FT, "solid_low_base_ft": SOLID_LOW_BASE_FT,
-               "light_wind_mph": LIGHT_WIND_MPH},
+               "light_wind_mph": LIGHT_WIND_MPH, "scattered_low_ft": SCT_LOW_FT},
            "windows": {}}
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()

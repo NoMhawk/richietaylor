@@ -1,12 +1,16 @@
 <!-- ========================================================================= -->
 <!-- RichBot - Forecast Accuracy                                               -->
-<!-- REVISION: v2.5                                                            -->
+<!-- REVISION: v2.6                                                            -->
 <!-- TARGET FILE: forecast/accuracy/index.html                                 -->
 <!-- Reads summary.json, days.csv and pairs/YYYY-MM.csv from the forecast-data -->
 <!-- branch, written hourly by .github/workflows/forecast-verify.yml.         -->
 <!-- BACKUPS: previous versions are kept in forecast/accuracy/revisions/       -->
 <!-- ========================================================================= -->
 <!-- CHANGE LOG                                                                -->
+<!-- v2.6 (GO-LIVE-DATE)                                                       -->
+<!--   - Jumpable rule: scattered cloud under 1,500 ft above Dunkeswell now    -->
+<!--     counts as not jumpable (few cloud is fine). All earlier hours were    -->
+<!--     re-marked. Wording only on this page; the forecast is unchanged.      -->
 <!-- v2.5 (2026-12-18)                                                         -->
 <!--   - Wind model ranking includes the Met Office UK model (on trial). It is -->
 <!--     shown on the forecast page but not in RichBot's average, so this      -->
@@ -178,7 +182,7 @@
                 <li>Every hour it collects the actual weather reports (METARs) from Exeter (EGTE) and Yeovilton (EGDY). Dunkeswell has no report of its own, so each forecast hour is checked against both airports.</li>
                 <li>Since 8 December 2026 it also uses the airfield's own Davis weather station (the one on dunkeswell.co.uk/weather), read every 10 minutes. It has no cloud or visibility sensor, so it counts towards wind, gusts and rain (and the wind model ranking), alongside Exeter and Yeovilton. Jump calls and cloudbase still come from the two airports, which report cloud and visibility. In the hourly table, Dunkeswell's jump call means "no wind, gust or rain problem" and is compared with RichBot's wind and rain call. Gusts count only when the day's top gust happened in the last hour, and rain means the day's rain total went up since the previous reading. Its cloudbase is a rough dew-point estimate, shown for reference and not scored.</li>
                 <li>Airport cloud heights are converted to feet above Dunkeswell (833 ft). "Cloudbase" compares RichBot's base with the airport's lowest layer of scattered cloud or more (3+ oktas).</li>
-                <li>"Jumpable" uses the page's rules: wind or gusts over 23 mph, rain, fog, visibility under 3 km, a base under 2,000 ft, or solid (overcast) cloud with a base under 3,500 ft (2,500 ft in light wind) = not jumpable. Before 19 Dec 2026 any 90%+ cloud counted as not jumpable.</li>
+                <li>"Jumpable" uses the page's rules: wind or gusts over 23 mph, rain, fog, visibility under 3 km, broken cloud under 2,000 ft, scattered cloud under 1,500 ft, or solid (overcast) cloud with a base under 3,500 ft (2,500 ft in light wind) = not jumpable. The scattered cloud part was added on GO-LIVE-DATE and every earlier hour was re-marked, so the percentages stepped that day without the forecast changing. The forecast itself says no to any base under 2,000 ft.</li>
                 <li>The day-by-day list uses the morning forecast for that day (or the closest one before it).</li>
                 <li>Only daylight hours count: 08:00 up to the sunset hour, the same hours the forecast page scores.</li>
                 <li>Exeter and Yeovilton are lower and more sheltered than Dunkeswell, so the hilltop is usually a bit windier than the airports report.</li>
