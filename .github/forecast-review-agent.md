@@ -93,6 +93,15 @@ re-marked, so do not compare jump-call or calibration figures with reports writt
 The forecast page did not change, so this does not count for the 7-day rule. The live page's use of the
 airport reports and the jumpable-days tally still use the old rule.
 
+**Owner change on 2026-12-28 (scoring only):** Dunkeswell's own station (`DUNK`) now counts an hour as wet
+when its gauge rose at any point in the hour before (`ob_rain_mm` in `pairs/` is the amount), which is the
+same hour the forecast's rain chance covers. Before, it compared readings 10 minutes apart and missed most
+wet hours. Every saved `DUNK` hour and day row was re-marked, so its rain and jump figures can be used again,
+but do not compare them, or the overall rain figure, with reports written before this date. The gauge counts
+in 0.2 mm steps and misses light drizzle that the Met Office station (`DKMO`) reports, so read "dry" there as
+"no measurable rain". The `rain` field in `dunkeswell/*.json` is still the original 10-minute mark. The
+forecast page did not change, so this does not count for the 7-day rule.
+
 Only these values in `CONFIG.tuning` in `forecast/index.html`:
 
 | Setting | Allowed range | Max change per step | When |
