@@ -32,6 +32,7 @@ import re
 import sys
 import time
 import urllib.request
+from bisect import bisect_left, bisect_right
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean, median
@@ -45,7 +46,10 @@ DUNK = "DUNK"
 DUNK_FEED = "https://www.weatherlink.com/embeddablePage/getData/14d0f62d866a442d8b14b97a2aa75356"
 DUNK_DIR = "dunkeswell"         # dunkeswell/YYYY-MM-DD.json on forecast-data, written by dunkeswell_logger.py
 DUNK_MAX_AGE_MIN = 30           # ignore the reading if the station has not reported for this long
-DUNK_RAIN_GAP_MIN = 120         # rain = daily total went up since a reading no more than this old
+DUNK_RAIN_GAP_MIN = 120         # logged "rain" = daily total went up since a reading no more than this old
+DUNK_RAIN_WINDOW_MIN = 60       # scored rain = the total went up at any point in the hour before. The
+                                # forecast's rain chance also covers the hour before. See judge_dunk_rain().
+DUNK_RAIN_BASE_GAP_MIN = 30     # ...measured from a reading no more than this much older than that hour
 # The Met Office's own automatic station at Dunkeswell Aerodrome (252 m, a different mast from
 # the Davis). Met Office Weather DataHub "Land Observations" API, free plan (360 calls a day),
 # key in the METOFFICE_API_KEY secret. Hourly, with a real gust every hour, and the API keeps
@@ -58,6 +62,7 @@ MO_LAT, MO_LON = 50.860, -3.239
 MO_DIR = "metoffice"            # metoffice/YYYY-MM-DD.json on forecast-data
 CHECK_STATIONS = {**STATIONS, DUNK: "Dunkeswell", DKMO: "Dunkeswell (Met Office)"}
 WIND_RAIN_ONLY = {DUNK, DKMO}   # no cloud sensor in the feed: jump call on wind and rain only
+RESCORED = {*STATIONS, DUNK}    # saved hours are re-judged every run, so their day rows are re-scored too
 OVERALL_EXCLUDE = {DKMO}        # on trial: by-station figures only
 AIRFIELD_ELEV_FT = 833          # Dunkeswell, 254 m
 LOCAL_TZ = ZoneInfo("Europe/London")
@@ -98,7 +103,7 @@ PAIR_FIELDS = [
     "fc_base_state", "fc_base_ft", "fc_base_est", "ob_base_ft", "ob_ceiling_ft", "ob_lowest_ft",
     "fc_cloud", "ob_cloud", "fc_rain_prob", "ob_rain", "fc_vis", "ob_vis", "fc_fog", "ob_fog",
     "fc_score", "fc_issues", "ob_issues", "fc_jumpable", "ob_jumpable", "ob_raw", "daylight",
-    "ob_base_est_ft",
+    "ob_base_est_ft", "ob_rain_mm",
 ] + [f"m_{m}_{f}" for m in MODELS for f in ("ws", "wg")]
 DAY_FIELDS = ["issued", "revision", "date", "lead_days", "station", "fc_likelihood", "ob_pct", "ob_hours"]
 
@@ -359,8 +364,8 @@ def parse_dunkeswell(d, previous=None):
 
     Measured directly: wind (current), gusts (only when the day's top gust happened in the
     last hour - the feed has no current gust), rain (the day's total went up since the
-    previous logged reading). No cloud or visibility sensor: cloud fields stay empty and the
-    jump call uses wind, gusts and rain only. base_est is a rough cloudbase from the
+    previous logged reading; scoring uses the whole hour instead, see judge_dunk_rain()).
+    No cloud or visibility sensor: cloud fields stay empty and the jump call uses wind, gusts and rain only. base_est is a rough cloudbase from the
     temperature / dew point spread (about 400 ft per degree C), logged for reference only.
     """
     def f(k):
@@ -420,6 +425,42 @@ def parse_dunkeswell(d, previous=None):
         "dew_c": None if dew is None else round(dew, 1), "rain_mm": rain_total,
         "pressure_hpa": f("barometer"),
     }
+
+
+def dunk_rain_added(prev, cur):
+    """Rain (mm) between two readings. The gauge's running total restarts at local midnight."""
+    a, b = prev.get("rain_mm"), cur.get("rain_mm")
+    if a is None or b is None:
+        return 0.0
+    if b >= a:
+        return b - a
+    new_day = prev["_t"].astimezone(LOCAL_TZ).date() != cur["_t"].astimezone(LOCAL_TZ).date()
+    return b if new_day else 0.0
+
+
+def judge_dunk_rain(readings):
+    """Re-judge rain on Dunkeswell's readings (sorted by time) for scoring: wet when the gauge rose
+    at any point in the hour before the reading. Sets rain_hour_mm, rain and issues in memory only.
+
+    The saved "rain" only says whether the total moved since the reading about 10 minutes before.
+    The gauge counts in 0.2 mm steps, so in light or steady rain that is usually "no", and most wet
+    hours were marked dry (until 28 Dec 2026). The saved files keep that original value."""
+    times = [ob["_t"] for ob in readings]
+    added = [0.0] + [dunk_rain_added(a, b) for a, b in zip(readings, readings[1:])]
+    for i, ob in enumerate(readings):
+        start = ob["_t"] - timedelta(minutes=DUNK_RAIN_WINDOW_MIN)
+        # Start from the reading nearest an hour before (they come about every 10 minutes).
+        j = bisect_left(times, start)
+        if j > 0 and start - times[j - 1] <= times[j] - start:
+            j -= 1
+        # Across a gap in the log, count from the last reading before it if that is recent enough.
+        if times[j] - start > timedelta(minutes=10) and j > 0 \
+                and start - times[j - 1] <= timedelta(minutes=DUNK_RAIN_BASE_GAP_MIN):
+            j -= 1
+        mm = round(sum(added[j + 1:i + 1]), 1)
+        ob["rain_hour_mm"] = mm
+        ob["rain"] = mm > 0.05
+        ob["issues"] = [x for x in ob.get("issues") or [] if x != "rain"] + (["rain"] if ob["rain"] else [])
 
 
 def collect_dunkeswell(data_dir, now):
@@ -583,6 +624,8 @@ def load_observations(data_dir):
         for ob in read_json(path, {}).values():
             ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
             obs[DUNK].append(ob)
+    obs[DUNK].sort(key=lambda ob: ob["_t"])
+    judge_dunk_rain(obs[DUNK])
     for path in sorted((data_dir / MO_DIR).glob("????-??-??.json")):
         for ob in read_json(path, {}).values():
             ob["_t"] = datetime.strptime(ob["time"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
@@ -616,6 +659,25 @@ def fetch_sunset_hours(data_dir):
     return cached
 
 
+def rejudge_dunk_rows(rows, readings):
+    """Re-mark saved Dunkeswell hours from the saved gauge readings (see judge_dunk_rain()).
+    An hour whose reading can't be found keeps the mark it has."""
+    times = [ob["_t"] for ob in readings]
+    window = timedelta(minutes=MATCH_WINDOW_MIN)
+    for row in rows:
+        when = local_to_utc(row["valid"])
+        ob = nearest(readings[bisect_left(times, when - window):bisect_right(times, when + window)], when)
+        if not ob:
+            continue
+        iss = [i for i in str(row.get("ob_issues") or "").split("/") if i and i != "rain"]
+        if ob["rain"]:
+            iss.append("rain")
+        row["ob_rain"] = int(ob["rain"])
+        row["ob_rain_mm"] = ob["rain_hour_mm"]
+        row["ob_issues"] = "/".join(iss)
+        row["ob_jumpable"] = int(not iss)
+
+
 def build_pairs(data_dir, now):
     obs = load_observations(data_dir)
     sunset = fetch_sunset_hours(data_dir)
@@ -630,6 +692,7 @@ def build_pairs(data_dir, now):
                 row["ob_issues"] = "/".join(iss)
                 row["ob_jumpable"] = int(not iss)
             existing[(row["issued"], row["valid"], row["station"])] = row
+    rejudge_dunk_rows([r for r in existing.values() if r["station"] == DUNK], obs[DUNK])
     days_existing = {(r["issued"], r["date"], r["station"]): r for r in read_csv(data_dir / "days.csv")}
 
     new = 0
@@ -664,6 +727,7 @@ def build_pairs(data_dir, now):
                     "fc_score": h["score"], "fc_issues": "/".join(h["issues"]), "ob_issues": "/".join(ob["issues"]),
                     "fc_jumpable": int(h["score"] > 0), "ob_jumpable": int(not ob["issues"]),
                     "ob_raw": ob["raw"], "ob_base_est_ft": ob.get("base_est"),
+                    "ob_rain_mm": ob.get("rain_hour_mm"),
                 }
                 for m in MODELS:
                     mv = (h.get("models") or {}).get(m)
@@ -698,7 +762,7 @@ def build_pairs(data_dir, now):
     # Re-score the actual side of every saved day from its (re-judged) hours, so a change of
     # rule reaches old days too. The forecast side (fc_likelihood) stays as it was shown.
     for d in days_existing.values():
-        if d["station"] not in STATIONS or d["date"] not in sunset:
+        if d["station"] not in RESCORED or d["date"] not in sunset:
             continue
         hours = [existing.get((d["issued"], f"{d['date']}T{hh:02d}:00", d["station"]))
                  for hh in range(8, min(18, sunset[d["date"]]) + 1)]
