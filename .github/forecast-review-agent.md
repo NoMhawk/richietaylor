@@ -66,6 +66,11 @@ Exeter and Yeovilton are lower and more sheltered. So:
      while the Davis day's top stayed at or under 23, and say plainly when the two masts disagree.
      This is evidence for a gust correction (`gustBiasMph`); recommend one only when both weeks
      point the same way, and say which mast it rests on.
+   - **Nearby stations** (Rich, 28 Dec): `windows.*.nearby_stations` in `summary.json` scores extra
+     stations (Met Office Merryfield and Liscombe, and open Windy personal stations within 30 km)
+     against the forecast and the Met Office mast at Dunkeswell. On Mondays, list them in a short
+     table (distance, hours, wind and gust bias) and say which agree well enough to keep as a
+     checkpoint and which look sheltered or badly sited. Don't judge one with under 50 hours.
    - **Can the JUMP % be trusted?** Management decides on the card's JUMP %, so report calibration
      every day from `windows.last_30_days.days.overall.calibration` in `summary.json`: for each band,
      what the cards said against the share of hours actually jumpable, and how many real days sit
