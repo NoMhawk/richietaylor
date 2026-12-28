@@ -57,6 +57,15 @@ Exeter and Yeovilton are lower and more sheltered. So:
      number of hours checked, and days of data so far.
      Always give the two kinds of miss separately ("said no, was jumpable" and "said yes, wasn't"):
      a wrong "yes" sends staff and customers to the airfield for nothing, so the two don't cost the same.
+   - **Gusts: forecast against Dunkeswell** (Rich, 28 Dec). Every day, from
+     `windows.last_7_days.gust_check` and `last_30_days.gust_check` in `summary.json`, plus yesterday's
+     hours from `pairs/`: the latest forecast gust against the Met Office mast's measured gust and
+     the Flight School (Davis) station. The Davis feed only gives the day's top gust so far, so an
+     hour where it didn't change means the gust stayed at or under that figure: count it as "no more
+     than X", not as a reading. Report the Met Office bias, how many hours the forecast was over 23
+     while the Davis day's top stayed at or under 23, and say plainly when the two masts disagree.
+     This is evidence for a gust correction (`gustBiasMph`); recommend one only when both weeks
+     point the same way, and say which mast it rests on.
    - **Can the JUMP % be trusted?** Management decides on the card's JUMP %, so report calibration
      every day from `windows.last_30_days.days.overall.calibration` in `summary.json`: for each band,
      what the cards said against the share of hours actually jumpable, and how many real days sit
