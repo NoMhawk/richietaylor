@@ -28,10 +28,10 @@ from forecast_verify import (MO_API, LAT, LON, err_stats, geohash_latlon, http_j
                              num, read_json, write_json)
 
 NEARBY_DIR = "nearby"
-# Official Met Office stations near Dunkeswell (approximate positions; the API's /nearest finds
+# Official Met Office stations near Dunkeswell (Merryfield was tried on 28 Dec 2026: the feed's
+# nearest station to it is 21 km away, so it isn't in Land Observations) (approximate positions; the API's /nearest finds
 # the station, and its geohash must land within MO_MATCH_KM of this point).
 MO_EXTRA = {
-    "MO-MERRYFIELD": ("Merryfield (Met Office)", 50.96, -2.94),
     "MO-LISCOMBE": ("Liscombe, Exmoor (Met Office)", 51.09, -3.61),
 }
 MO_MATCH_KM = 5
@@ -132,19 +132,20 @@ def collect_windy(data_dir, catalogue, now):
         print("nearby: no WINDY_API_KEY, Windy stations skipped")
         return
     hdr = {"windy-api-key": key}
-    from_ms = int((now - timedelta(hours=WINDY_HISTORY_H)).timestamp() * 1000)
+    from_s = int((now - timedelta(hours=WINDY_HISTORY_H)).timestamp())   # the API wants seconds
     for s in windy_catalogue(data_dir, key, now)[:WINDY_MAX_STATIONS]:
         sid = f"WINDY-{s['id']}"
         try:
             catalogue[sid] = {"source": "windy", "name": s["name"], "lat": s["lat"], "lon": s["lon"],
                               "elev_m": s.get("elev_m"), "agl_wind": s.get("agl_wind"),
                               "station_type": s.get("station_type"), "km": s["km"]}
-            res = http_json(f"{WINDY_API}/station/{s['id']}/observation?fromTs={from_ms}", headers=hdr)
+            res = http_json(f"{WINDY_API}/station/{s['id']}/observation?fromTs={from_s}", headers=hdr)
             d = res.get("data") or {}
             ts, wind, gust, wdir = d.get("ts") or [], d.get("wind") or [], d.get("wind_gust") or [], d.get("wind_dir") or []
             at = lambda arr, i: arr[i] if i < len(arr) else None
             mph = lambda v: None if v is None else round(v * 2.23694)   # Windy gives m/s
-            obs = [(datetime.fromtimestamp(t / 1000, timezone.utc), mph(at(wind, i)), mph(at(gust, i)), at(wdir, i))
+            secs = lambda t: t / 1000 if t > 1e11 else t                       # ms or s
+            obs = [(datetime.fromtimestamp(secs(t), timezone.utc), mph(at(wind, i)), mph(at(gust, i)), at(wdir, i))
                    for i, t in enumerate(ts)]
             # keep one reading per 10 minutes (stations can send every minute)
             obs = [o for o in obs if o[0].minute % 10 == 0] or obs
