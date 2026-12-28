@@ -246,7 +246,7 @@
   "windBiasMph": 0
  },
  "data_since": "2026-11-25T11:00",
- "generated": "2026-12-28T09:24Z",
+ "generated": "2026-12-28T09:32Z",
  "on_trial": [
   "DKMO"
  ],
@@ -1752,6 +1752,37 @@
      "n": 174
     },
     "hours_with_estimate": 176
+   },
+   "gust_check": {
+    "davis_exact": {
+     "bias": 0.4,
+     "mae": 3.4,
+     "median_bias": 1.0,
+     "n": 36
+    },
+    "davis_forecast_above_day_top": {
+     "bias": 3.3,
+     "mae": 3.3,
+     "median_bias": 3.0,
+     "n": 43
+    },
+    "davis_forecast_over_limit_day_top_under": 2,
+    "davis_forecast_over_limit_hours": 62,
+    "davis_upper_limit_hours": 141,
+    "metoffice": {
+     "bias": 5.9,
+     "mae": 6.3,
+     "median_bias": 6.0,
+     "n": 106
+    },
+    "metoffice_over_limit": {
+     "accuracy_pct": 71,
+     "both_no": 50,
+     "both_yes": 25,
+     "n": 106,
+     "said_no_but_yes": 1,
+     "said_yes_but_no": 30
+    }
    },
    "overall": {
     "cloud_pct": {
@@ -3316,6 +3347,37 @@
     },
     "hours_with_estimate": 176
    },
+   "gust_check": {
+    "davis_exact": {
+     "bias": 0.4,
+     "mae": 3.4,
+     "median_bias": 1.0,
+     "n": 36
+    },
+    "davis_forecast_above_day_top": {
+     "bias": 3.3,
+     "mae": 3.3,
+     "median_bias": 3.0,
+     "n": 43
+    },
+    "davis_forecast_over_limit_day_top_under": 2,
+    "davis_forecast_over_limit_hours": 62,
+    "davis_upper_limit_hours": 141,
+    "metoffice": {
+     "bias": 5.9,
+     "mae": 6.3,
+     "median_bias": 6.0,
+     "n": 106
+    },
+    "metoffice_over_limit": {
+     "accuracy_pct": 71,
+     "both_no": 50,
+     "both_yes": 25,
+     "n": 106,
+     "said_no_but_yes": 1,
+     "said_yes_but_no": 30
+    }
+   },
    "overall": {
     "cloud_pct": {
      "bias": -8,
@@ -4782,6 +4844,37 @@
      "n": 53
     },
     "hours_with_estimate": 55
+   },
+   "gust_check": {
+    "davis_exact": {
+     "bias": -0.1,
+     "mae": 3.4,
+     "median_bias": -1.0,
+     "n": 14
+    },
+    "davis_forecast_above_day_top": {
+     "bias": 3.5,
+     "mae": 3.5,
+     "median_bias": 3.5,
+     "n": 12
+    },
+    "davis_forecast_over_limit_day_top_under": 0,
+    "davis_forecast_over_limit_hours": 18,
+    "davis_upper_limit_hours": 41,
+    "metoffice": {
+     "bias": 6.0,
+     "mae": 6.5,
+     "median_bias": 6.0,
+     "n": 55
+    },
+    "metoffice_over_limit": {
+     "accuracy_pct": 75,
+     "both_no": 29,
+     "both_yes": 12,
+     "n": 55,
+     "said_no_but_yes": 0,
+     "said_yes_but_no": 14
+    }
    },
    "overall": {
     "cloud_pct": {
