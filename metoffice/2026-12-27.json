@@ -455,18 +455,41 @@
   "dir": 292.5,
   "fog": false,
   "issues": [
-   "wind"
+   "wind",
+   "rain"
   ],
   "lowest": null,
-  "rain": false,
-  "raw": "7.2m/s WNW gust 11.6 vis 5800.0 wx 8 T9.52 RH96 MSLP 1021",
+  "rain": true,
+  "raw": "8.0m/s WNW gust 13.0 vis 3300.0 wx 11 T9.45 RH96 MSLP 1021",
   "rh": 96,
   "station": "DKMO",
-  "temp_c": 9.52,
+  "temp_c": 9.45,
   "time": "2026-12-27T22:00Z",
-  "vis": 5.8,
-  "weather_code": 8,
+  "vis": 3.3,
+  "weather_code": 11,
+  "wg": 29,
+  "ws": 18
+ },
+ "2026-12-27T23:00Z": {
+  "base": null,
+  "ceiling": null,
+  "cloud": null,
+  "dir": 292.5,
+  "fog": false,
+  "issues": [
+   "wind",
+   "rain"
+  ],
+  "lowest": null,
+  "rain": true,
+  "raw": "5.6m/s WNW gust 11.5 vis 7850.0 wx 12 T9.19 RH96 MSLP 1022",
+  "rh": 96,
+  "station": "DKMO",
+  "temp_c": 9.19,
+  "time": "2026-12-27T23:00Z",
+  "vis": 7.8,
+  "weather_code": 12,
   "wg": 26,
-  "ws": 16
+  "ws": 13
  }
 }
