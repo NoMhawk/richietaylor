@@ -993,6 +993,11 @@ def build_summary(data_dir, now, pair_rows, day_rows):
         w["days"]["overall"] = summarise_days(drows)
         w["dunkeswell_est_base"] = dunk_base_comparison(rows)
         w["gust_check"] = gust_check(rows + trows)
+        try:
+            from nearby_stations import nearby_summary
+            w["nearby_stations"] = nearby_summary(data_dir, rows + trows, local_to_utc)
+        except Exception as e:
+            print(f"nearby summary FAILED: {e}", file=sys.stderr)
         for ld in sorted({int(r["lead_days"]) for r in drows}):
             w["days"][f"lead_{ld}_days"] = summarise_days([r for r in drows if int(r["lead_days"]) == ld])
         out["windows"][wname] = w
@@ -1051,6 +1056,11 @@ def main():
         write_metoffice_latest(data_dir, now)
     except Exception as e:   # a Met Office outage must not fail the whole check
         print(f"metoffice FAILED: {e}", file=sys.stderr)
+    try:
+        from nearby_stations import collect_nearby
+        collect_nearby(data_dir, now)
+    except Exception as e:   # extra checkpoints only: never fail the check
+        print(f"nearby FAILED: {e}", file=sys.stderr)
     pair_rows, day_rows = build_pairs(data_dir, now)
     build_summary(data_dir, now, pair_rows, day_rows)
     prune_snapshots(data_dir, now)

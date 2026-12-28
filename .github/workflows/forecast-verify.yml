@@ -19,6 +19,7 @@ on:
     branches: [main]
     paths:
       - '.github/scripts/forecast_verify.py'
+      - '.github/scripts/nearby_stations.py'
       - '.github/workflows/forecast-verify.yml'
 
 concurrency:
@@ -57,6 +58,7 @@ jobs:
       - name: Run verification
         env:
           METOFFICE_API_KEY: ${{ secrets.METOFFICE_API_KEY }}
+          WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
         run: |
           FORCE=""
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.force_snapshot }}" = "true" ]; then FORCE="--force-snapshot"; fi
