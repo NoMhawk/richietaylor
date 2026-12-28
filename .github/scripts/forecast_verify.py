@@ -904,6 +904,54 @@ def dunk_base_comparison(rows):
     return out
 
 
+DAVIS_RAW_RE = re.compile(r"^\s*[\d.]+\s*(knots|mph|km/h|m/s)\b.*?\bgust\s+([\d.]+)")
+DAVIS_TO_MPH = {"knots": 1.15078, "mph": 1.0, "km/h": 1 / 1.609344, "m/s": 2.23694}
+
+
+def davis_day_top_gust(raw):
+    """The Flight School (Davis) feed only gives the day's top gust so far. Read it (mph) from the
+    logged raw text, e.g. "9knots 238 gust 18 ...". None if it can't be read."""
+    m = DAVIS_RAW_RE.match(raw or "")
+    return round(float(m.group(2)) * DAVIS_TO_MPH[m.group(1)]) if m else None
+
+
+def gust_check(rows):
+    """Forecast gusts against both Dunkeswell stations, one row per daylight hour, using the latest
+    forecast made before that hour. Met Office mast: a measured gust each hour. Flight School
+    (Davis): only the day's top gust so far, so for an hour it gives "no more than X" (an upper
+    limit), or an exact figure when the day's top was set within that hour.
+    bias = forecast minus measured (positive = forecast too gusty)."""
+    latest = {}
+    for r in rows:
+        if r["station"] not in (DKMO, DUNK) or num(r.get("fc_wg")) is None:
+            continue
+        k = (r["valid"], r["station"])
+        if k not in latest or r["issued"] > latest[k]["issued"]:
+            latest[k] = r
+    mo = [(num(r["fc_wg"]), num(r["ob_wg"])) for (v, st), r in latest.items()
+          if st == DKMO and num(r.get("ob_wg")) is not None]
+    exact, capped = [], []
+    for (v, st), r in latest.items():
+        if st != DUNK:
+            continue
+        top = davis_day_top_gust(r.get("ob_raw"))
+        if top is None:
+            continue
+        (exact if num(r.get("ob_wg")) is not None else capped).append((num(r["fc_wg"]), top))
+    over = [(f, t) for f, t in capped if f > OPS_WIND_MPH]
+    return {
+        "metoffice": err_stats(mo),
+        # forecast over the limit, measured over the limit (Met Office mast)
+        "metoffice_over_limit": verdict_stats([(f > OPS_WIND_MPH, o > OPS_WIND_MPH) for f, o in mo]),
+        "davis_exact": err_stats(exact),
+        "davis_upper_limit_hours": len(capped),
+        # forecast gust minus the day's top so far: the forecast was at least this much too high
+        "davis_forecast_above_day_top": err_stats([(f, t) for f, t in capped if f > t]),
+        "davis_forecast_over_limit_day_top_under": sum(1 for f, t in over if t <= OPS_WIND_MPH),
+        "davis_forecast_over_limit_hours": len(over),
+    }
+
+
 def bucket_of(lead_h):
     for name, lo, hi in LEAD_BUCKETS:
         if lo <= lead_h < hi:
@@ -944,6 +992,7 @@ def build_summary(data_dir, now, pair_rows, day_rows):
             w["by_station"][st] = summarise_rows([r for r in rows + trows if r["station"] == st])
         w["days"]["overall"] = summarise_days(drows)
         w["dunkeswell_est_base"] = dunk_base_comparison(rows)
+        w["gust_check"] = gust_check(rows + trows)
         for ld in sorted({int(r["lead_days"]) for r in drows}):
             w["days"][f"lead_{ld}_days"] = summarise_days([r for r in drows if int(r["lead_days"]) == ld])
         out["windows"][wname] = w
