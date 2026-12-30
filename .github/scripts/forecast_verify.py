@@ -87,6 +87,8 @@ SCT_LOW_FT = 1500             # scoring only (Rich, 26 Dec 2026): scattered clou
                               # few (FEW) is fine. See rejudge_cloud().
 LIGHT_WIND_MPH = 17           # CONFIG.lightWindMph (the AFF limit, 15 kt)
 CLOUD_TOP_FT = 15000          # CONFIG.cloudTopFt: cloud above this doesn't matter
+JUMP_CALL_MIN_SCORE = 30      # scoring only (Rich, 30 Dec 2026): an hour counts as a "yes" from this score up,
+                              # because the DZ wouldn't open on a 20% forecast. Before, any score above 0 did.
 RAIN_PROB_PCT = 40            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4, 25 until v5.8)
 
 COVER_PCT = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "CAVOK": 0,
@@ -815,12 +817,14 @@ def verdict_stats(pairs):
             "said_yes_but_no": said_yes_wasnt, "said_no_but_yes": said_no_was}
 
 
-def fc_jump_call(r):
-    """RichBot's jump call for this row. Dunkeswell's station only sees wind, gusts and rain,
-    so there the forecast counts as "jumpable" when it had no wind or rain problem."""
+def fc_jump_call(r, min_score=JUMP_CALL_MIN_SCORE):
+    """RichBot's jump call for this row: "yes" when the hour scored min_score or more.
+    min_score=1 is the old count (any score above 0), kept in the summary as "jumpable_any_score".
+    Dunkeswell's station only sees wind, gusts and rain, so there the forecast counts as
+    "jumpable" when it had no wind or rain problem, whatever the score."""
     if r["station"] in WIND_RAIN_ONLY:
         return not ({"wind", "rain"} & set(str(r.get("fc_issues") or "").split("/")))
-    return r["fc_jumpable"] == "1" or r["fc_jumpable"] == 1
+    return (num(r.get("fc_score")) or 0) >= min_score
 
 
 def summarise_rows(rows):
@@ -829,9 +833,12 @@ def summarise_rows(rows):
     the airports; Dunkeswell's own (wind and rain) jump call is only used on its own."""
     f = lambda r, k: num(r.get(k))
     jump_rows = [r for r in rows if r["station"] not in WIND_RAIN_ONLY] or rows
+    was_jumpable = lambda r: r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1
     s = {
         "hours": len(rows),
-        "jumpable": verdict_stats([(fc_jump_call(r), r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in jump_rows]),
+        "jumpable": verdict_stats([(fc_jump_call(r), was_jumpable(r)) for r in jump_rows]),
+        # the count used until 30 Dec 2026, so the change of count can't pass for a better forecast
+        "jumpable_any_score": verdict_stats([(fc_jump_call(r, 1), was_jumpable(r)) for r in jump_rows]),
         "wind_mph": err_stats([(f(r, "fc_ws"), f(r, "ob_ws")) for r in rows]),
         "gust_mph_when_reported": err_stats([(f(r, "fc_wg"), f(r, "ob_wg")) for r in rows]),
         "wind_dir_deg_mae": None,
@@ -978,7 +985,8 @@ def build_summary(data_dir, now, pair_rows, day_rows):
                "ops_wind_mph": OPS_WIND_MPH, "low_base_ft": LOW_BASE_FT, "poor_vis_km": POOR_VIS_KM,
                "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT,
                "solid_base_ft": SOLID_BASE_FT, "solid_low_base_ft": SOLID_LOW_BASE_FT,
-               "light_wind_mph": LIGHT_WIND_MPH, "scattered_low_ft": SCT_LOW_FT},
+               "light_wind_mph": LIGHT_WIND_MPH, "scattered_low_ft": SCT_LOW_FT,
+               "jump_call_min_score": JUMP_CALL_MIN_SCORE},
            "windows": {}}
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()
@@ -1006,7 +1014,8 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     for rev in sorted({r["revision"] for r in pair_rows}):
         rr = [r for r in pair_rows if r["revision"] == rev]
         s = summarise_rows(rr)
-        out["by_revision"][rev] = {"hours": s["hours"], "jumpable": s["jumpable"], "wind_mph": s["wind_mph"],
+        out["by_revision"][rev] = {"hours": s["hours"], "jumpable": s["jumpable"],
+                                   "jumpable_any_score": s["jumpable_any_score"], "wind_mph": s["wind_mph"],
                                    "cloudbase_ft": s["cloudbase_ft"],
                                    "first_valid": min(r["valid"] for r in rr), "last_valid": max(r["valid"] for r in rr)}
 

@@ -116,6 +116,15 @@ in 0.2 mm steps and misses light drizzle that the Met Office station (`DKMO`) re
 "no measurable rain". The `rain` field in `dunkeswell/*.json` is still the original 10-minute mark. The
 forecast page did not change, so this does not count for the 7-day rule.
 
+**Owner change on 2026-12-30 (scoring only):** a forecast hour counts as a "yes" when it scored 30 or more
+(`rules.jump_call_min_score`), because the drop zone wouldn't open on a 20% forecast. Before, any score above 0
+counted. In `summary.json`, `jumpable` is the new count and `jumpable_any_score` the old one, both over every
+saved hour. In every report give both side by side for the 7 and 30 day totals, with the two kinds of miss for
+each, so the change of count can't be mistaken for a better forecast. Compare with reports written before this
+date on `jumpable_any_score` only. In `pairs/`, `fc_jumpable` is still the old count: use `fc_score` >= 30 for
+the new one. Dunkeswell's own calls, the day JUMP % and its calibration don't use this count. The forecast page
+did not change, so this does not count for the 7-day rule.
+
 Only these values in `CONFIG.tuning` in `forecast/index.html`:
 
 | Setting | Allowed range | Max change per step | When |
