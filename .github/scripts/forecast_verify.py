@@ -87,6 +87,8 @@ SCT_LOW_FT = 1500             # scoring only (Rich, 26 Dec 2026): scattered clou
                               # few (FEW) is fine. See rejudge_cloud().
 LIGHT_WIND_MPH = 17           # CONFIG.lightWindMph (the AFF limit, 15 kt)
 CLOUD_TOP_FT = 15000          # CONFIG.cloudTopFt: cloud above this doesn't matter
+JUMP_CALL_MIN_SCORE = 30      # scoring only (Rich, 30 Dec 2026): an hour counts as a "yes" from this score up,
+                              # because the DZ wouldn't open on a 20% forecast. Before, any score above 0 did.
 RAIN_PROB_PCT = 40            # forecast/index.html CONFIG.rainLimitPct (50 until v5.4, 25 until v5.8)
 
 COVER_PCT = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "CAVOK": 0,
@@ -815,12 +817,14 @@ def verdict_stats(pairs):
             "said_yes_but_no": said_yes_wasnt, "said_no_but_yes": said_no_was}
 
 
-def fc_jump_call(r):
-    """RichBot's jump call for this row. Dunkeswell's station only sees wind, gusts and rain,
-    so there the forecast counts as "jumpable" when it had no wind or rain problem."""
+def fc_jump_call(r, min_score=JUMP_CALL_MIN_SCORE):
+    """RichBot's jump call for this row: "yes" when the hour scored min_score or more.
+    min_score=1 is the old count (any score above 0), kept in the summary as "jumpable_any_score".
+    Dunkeswell's station only sees wind, gusts and rain, so there the forecast counts as
+    "jumpable" when it had no wind or rain problem, whatever the score."""
     if r["station"] in WIND_RAIN_ONLY:
         return not ({"wind", "rain"} & set(str(r.get("fc_issues") or "").split("/")))
-    return r["fc_jumpable"] == "1" or r["fc_jumpable"] == 1
+    return (num(r.get("fc_score")) or 0) >= min_score
 
 
 def summarise_rows(rows):
@@ -829,9 +833,12 @@ def summarise_rows(rows):
     the airports; Dunkeswell's own (wind and rain) jump call is only used on its own."""
     f = lambda r, k: num(r.get(k))
     jump_rows = [r for r in rows if r["station"] not in WIND_RAIN_ONLY] or rows
+    was_jumpable = lambda r: r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1
     s = {
         "hours": len(rows),
-        "jumpable": verdict_stats([(fc_jump_call(r), r["ob_jumpable"] == "1" or r["ob_jumpable"] == 1) for r in jump_rows]),
+        "jumpable": verdict_stats([(fc_jump_call(r), was_jumpable(r)) for r in jump_rows]),
+        # the count used until 30 Dec 2026, so the change of count can't pass for a better forecast
+        "jumpable_any_score": verdict_stats([(fc_jump_call(r, 1), was_jumpable(r)) for r in jump_rows]),
         "wind_mph": err_stats([(f(r, "fc_ws"), f(r, "ob_ws")) for r in rows]),
         "gust_mph_when_reported": err_stats([(f(r, "fc_wg"), f(r, "ob_wg")) for r in rows]),
         "wind_dir_deg_mae": None,
@@ -872,6 +879,42 @@ def calibration(rows):
                     "said_pct": round(mean(num(r["fc_likelihood"]) for r in b)),
                     "actual_pct": round(mean(num(r["ob_pct"]) for r in b)),
                     "jump_days_pct": round(100 * sum(num(r["ob_pct"]) >= 50 for r in b) / len(b))})
+    return out
+
+
+BOLD_BANDS = (("0", 0, 0), ("90-99", 90, 99), ("100", 100, 100))
+BOLD_LEADS = (("same_day", 0, 0), ("next_day", 1, 1), ("day_2", 2, 2), ("day_3_plus", 3, 99))
+
+
+def bold_calls(rows):
+    """Was RichBot right when a day card said 0% or 100% (Rich, 30 Dec 2026)? 90-99% is kept apart
+    because exact 100s are rare. One call = one card (one forecast issue for one date), judged on
+    the average of the airports. right = the day went that way: under half its daylight hours
+    jumpable for a 0% card, half or more for a high one. spot_on = the literal claim held: no hour
+    jumpable at any airport (0%), or every hour at every airport (90-99% and 100%). The same date is
+    called many times, so "dates" says how many real days are behind the count."""
+    cards = {}
+    for r in rows:
+        if num(r["fc_likelihood"]) is not None and num(r["ob_pct"]) is not None:
+            cards.setdefault((r["issued"], r["date"]), []).append(r)
+
+    def stats(sel, high):
+        if not sel:
+            return {"n": 0}
+        obs = [[num(r["ob_pct"]) for r in rs] for rs in sel]
+        right = [(mean(o) >= 50) == high for o in obs]
+        return {"n": len(sel), "dates": len({rs[0]["date"] for rs in sel}),
+                "right": sum(right), "wrong": len(sel) - sum(right),
+                "spot_on": sum(all(v == (100 if high else 0) for v in o) for o in obs),
+                "actual_pct": round(mean(mean(o) for o in obs)),
+                "wrong_dates": sorted({rs[0]["date"] for rs, ok in zip(sel, right) if not ok})}
+
+    out = {}
+    for band, lo, hi in BOLD_BANDS:
+        sel = [rs for rs in cards.values() if lo <= num(rs[0]["fc_likelihood"]) <= hi]
+        out[band] = {"overall": stats(sel, lo > 0)}
+        for name, a, b in BOLD_LEADS:
+            out[band][name] = stats([rs for rs in sel if a <= int(rs[0]["lead_days"]) <= b], lo > 0)
     return out
 
 
@@ -978,7 +1021,8 @@ def build_summary(data_dir, now, pair_rows, day_rows):
                "ops_wind_mph": OPS_WIND_MPH, "low_base_ft": LOW_BASE_FT, "poor_vis_km": POOR_VIS_KM,
                "heavy_cloud_pct": HEAVY_CLOUD_PCT, "rain_prob_pct": RAIN_PROB_PCT,
                "solid_base_ft": SOLID_BASE_FT, "solid_low_base_ft": SOLID_LOW_BASE_FT,
-               "light_wind_mph": LIGHT_WIND_MPH, "scattered_low_ft": SCT_LOW_FT},
+               "light_wind_mph": LIGHT_WIND_MPH, "scattered_low_ft": SCT_LOW_FT,
+               "jump_call_min_score": JUMP_CALL_MIN_SCORE},
            "windows": {}}
     for wname, days in windows.items():
         since = None if days is None else (today - timedelta(days=days)).isoformat()
@@ -991,6 +1035,7 @@ def build_summary(data_dir, now, pair_rows, day_rows):
         for st in CHECK_STATIONS:
             w["by_station"][st] = summarise_rows([r for r in rows + trows if r["station"] == st])
         w["days"]["overall"] = summarise_days(drows)
+        w["bold_calls"] = bold_calls(drows)
         w["dunkeswell_est_base"] = dunk_base_comparison(rows)
         w["gust_check"] = gust_check(rows + trows)
         try:
@@ -1006,8 +1051,10 @@ def build_summary(data_dir, now, pair_rows, day_rows):
     for rev in sorted({r["revision"] for r in pair_rows}):
         rr = [r for r in pair_rows if r["revision"] == rev]
         s = summarise_rows(rr)
-        out["by_revision"][rev] = {"hours": s["hours"], "jumpable": s["jumpable"], "wind_mph": s["wind_mph"],
+        out["by_revision"][rev] = {"hours": s["hours"], "jumpable": s["jumpable"],
+                                   "jumpable_any_score": s["jumpable_any_score"], "wind_mph": s["wind_mph"],
                                    "cloudbase_ft": s["cloudbase_ft"],
+                                   "bold_calls": bold_calls([r for r in day_rows if r["revision"] == rev]),
                                    "first_valid": min(r["valid"] for r in rr), "last_valid": max(r["valid"] for r in rr)}
 
     snaps = sorted((data_dir / "snapshots").glob("*.json"))
