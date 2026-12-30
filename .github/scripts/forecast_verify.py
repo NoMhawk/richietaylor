@@ -882,6 +882,42 @@ def calibration(rows):
     return out
 
 
+BOLD_BANDS = (("0", 0, 0), ("90-99", 90, 99), ("100", 100, 100))
+BOLD_LEADS = (("same_day", 0, 0), ("next_day", 1, 1), ("day_2", 2, 2), ("day_3_plus", 3, 99))
+
+
+def bold_calls(rows):
+    """Was RichBot right when a day card said 0% or 100% (Rich, 30 Dec 2026)? 90-99% is kept apart
+    because exact 100s are rare. One call = one card (one forecast issue for one date), judged on
+    the average of the airports. right = the day went that way: under half its daylight hours
+    jumpable for a 0% card, half or more for a high one. spot_on = the literal claim held: no hour
+    jumpable at any airport (0%), or every hour at every airport (90-99% and 100%). The same date is
+    called many times, so "dates" says how many real days are behind the count."""
+    cards = {}
+    for r in rows:
+        if num(r["fc_likelihood"]) is not None and num(r["ob_pct"]) is not None:
+            cards.setdefault((r["issued"], r["date"]), []).append(r)
+
+    def stats(sel, high):
+        if not sel:
+            return {"n": 0}
+        obs = [[num(r["ob_pct"]) for r in rs] for rs in sel]
+        right = [(mean(o) >= 50) == high for o in obs]
+        return {"n": len(sel), "dates": len({rs[0]["date"] for rs in sel}),
+                "right": sum(right), "wrong": len(sel) - sum(right),
+                "spot_on": sum(all(v == (100 if high else 0) for v in o) for o in obs),
+                "actual_pct": round(mean(mean(o) for o in obs)),
+                "wrong_dates": sorted({rs[0]["date"] for rs, ok in zip(sel, right) if not ok})}
+
+    out = {}
+    for band, lo, hi in BOLD_BANDS:
+        sel = [rs for rs in cards.values() if lo <= num(rs[0]["fc_likelihood"]) <= hi]
+        out[band] = {"overall": stats(sel, lo > 0)}
+        for name, a, b in BOLD_LEADS:
+            out[band][name] = stats([rs for rs in sel if a <= int(rs[0]["lead_days"]) <= b], lo > 0)
+    return out
+
+
 def summarise_days(rows):
     pct = err_stats([(num(r["fc_likelihood"]), num(r["ob_pct"])) for r in rows])
     verdict = verdict_stats([(num(r["fc_likelihood"]) >= 50, num(r["ob_pct"]) >= 50) for r in rows])
@@ -999,6 +1035,7 @@ def build_summary(data_dir, now, pair_rows, day_rows):
         for st in CHECK_STATIONS:
             w["by_station"][st] = summarise_rows([r for r in rows + trows if r["station"] == st])
         w["days"]["overall"] = summarise_days(drows)
+        w["bold_calls"] = bold_calls(drows)
         w["dunkeswell_est_base"] = dunk_base_comparison(rows)
         w["gust_check"] = gust_check(rows + trows)
         try:
@@ -1017,6 +1054,7 @@ def build_summary(data_dir, now, pair_rows, day_rows):
         out["by_revision"][rev] = {"hours": s["hours"], "jumpable": s["jumpable"],
                                    "jumpable_any_score": s["jumpable_any_score"], "wind_mph": s["wind_mph"],
                                    "cloudbase_ft": s["cloudbase_ft"],
+                                   "bold_calls": bold_calls([r for r in day_rows if r["revision"] == rev]),
                                    "first_valid": min(r["valid"] for r in rr), "last_valid": max(r["valid"] for r in rr)}
 
     snaps = sorted((data_dir / "snapshots").glob("*.json"))

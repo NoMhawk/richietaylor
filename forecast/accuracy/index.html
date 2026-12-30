@@ -13,6 +13,9 @@
 <!--     Every earlier hour is counted the new way, and the old count is shown -->
 <!--     beside it, because the change lifts the figures without the forecast  -->
 <!--     being any better. The forecast itself is unchanged.                   -->
+<!--   - New "When RichBot was certain" panel: how often day cards of 0% and   -->
+<!--     100% were right, by how far ahead. 90-99% has its own row because     -->
+<!--     exact 100s are rare.                                                  -->
 <!-- v2.7 (2026-12-28)                                                         -->
 <!--   - Dunkeswell's rain is now read over the whole hour before each check,  -->
 <!--     not the last 10 minutes, which missed most wet hours. All its earlier -->
@@ -432,6 +435,27 @@
         </div>`;
     }
 
+    // ---------- 0% and 100% cards ----------
+    function renderBold(w) {
+        const b = w.bold_calls;
+        if (!b) return '';
+        const LEAD_COLS = [['overall', 'All'], ...Object.entries(LEADS)];
+        const cellFor = s => !has(s) ? `<td>${dash}</td>`
+            : `<td>${s.n < 5 ? pill('none', `${s.right} of ${s.n}`) : pill(gradeJump(100 * s.right / s.n), `${s.right} of ${s.n}`)}</td>`;
+        const row = (label, band, literal) => {
+            const o = b[band] && b[band].overall;
+            if (!has(o)) return `<tr><td>${label}</td><td colspan="${LEAD_COLS.length + 3}" class="muted" style="text-align:left">No finished days with this card yet</td></tr>`;
+            return `<tr><td>${label}</td>${LEAD_COLS.map(([k]) => cellFor(b[band][k])).join('')}
+                <td>${o.actual_pct}%</td><td>${o.spot_on} of ${o.n}<span class="muted small"> ${literal}</span></td><td class="muted">${o.dates}</td></tr>`;
+        };
+        return `<div class="panel">
+            <h2><i class="fa-solid fa-circle-exclamation"></i>When RichBot was certain</h2>
+            <p class="sub">How often the day cards were right when they said 0% or 100%, by how far ahead. A 0% card is right if under half the day's hours were jumpable, a high one if half or more were. Each forecast of a day counts, so check the number of real days before trusting a figure. Grey means under 5 calls.</p>
+            <div class="table-wrapper"><table><thead><tr><th>Card said</th>${LEAD_COLS.map(([k, n]) => `<th>${k === 'overall' ? 'Right' : n}</th>`).join('')}<th>Hours jumpable</th><th>Exactly right</th><th>Real days</th></tr></thead>
+            <tbody>${row('0%', '0', 'had no jumpable hour')}${row('90-99%', '90-99', 'jumpable all day')}${row('100%', '100', 'jumpable all day')}</tbody></table></div>
+        </div>`;
+    }
+
     // ---------- breakdown tables ----------
     function cell(s, fmtFn, gradeFn) {
         if (!has(s)) return `<td>${dash}</td>`;
@@ -550,6 +574,7 @@
             ${renderSummary(w)}
             ${renderTiles(w)}
             ${renderDays()}
+            ${renderBold(w)}
             ${renderTables(w)}
             ${renderReports()}
         </div>`;

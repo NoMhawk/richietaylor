@@ -77,6 +77,13 @@ Exeter and Yeovilton are lower and more sheltered. So:
      behind it (`dates`). Say in one line whether the % can be taken at face value, and where it
      can't (e.g. "0% days were 29% jumpable; 60-79% is about right"). Treat a band with fewer than
      5 dates as too thin to judge.
+   - **0% and 100% calls** (Rich, 30 Dec): these are bold statements, so report every day how often they were
+     right, from `windows.last_30_days.bold_calls` in `summary.json`: right and wrong for the 0% and 100% cards,
+     split by how far ahead, with the number of calls and of real days (`dates`). `right` means the day went
+     that way (under half its hours jumpable for 0%, half or more for 100%); `spot_on` means the literal claim
+     held. Exact 100s are rare, so give 90-99% as its own line and never add it to the 100% figure. Name any
+     new date in `wrong_dates`. `by_revision.<version>.bold_calls` has the same figures for one version. Say so
+     when a figure rests on fewer than 5 dates.
    - **Tuning**: any change you made today (exact values before and after, and why), or why you made
      none (e.g. "only 6 of the 14 days of data needed yet").
    - **Recommendations** for the owner, only when you have something new to recommend.
