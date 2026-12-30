@@ -1,38 +1,35 @@
 {
  "EGDY": {
-  "base": 2236,
-  "ceiling": 2236,
-  "cloud": 100,
-  "dir": 230,
-  "fog": false,
-  "issues": [
-   "rain",
-   "cloud"
-  ],
-  "lowest": 2236,
-  "rain": true,
-  "raw": "METAR EGDY 301720Z AUTO 23007KT 9999 -RA OVC030/// 06/03 Q0998",
-  "station": "EGDY",
-  "time": "2026-12-30T17:20Z",
-  "vis": 9.7,
-  "wg": null,
-  "ws": 8
- },
- "EGTE": {
-  "base": 2065,
+  "base": null,
   "ceiling": null,
-  "cloud": 44,
+  "cloud": 19,
   "dir": 230,
   "fog": false,
   "issues": [],
-  "lowest": 2065,
+  "lowest": 2436,
   "rain": false,
-  "raw": "METAR EGTE 301720Z 23009KT 9999 VCSH SCT028 06/04 Q0998",
-  "station": "EGTE",
-  "time": "2026-12-30T17:20Z",
+  "raw": "METAR EGDY 301750Z AUTO 23005KT 9999 // FEW032/// 06/03 Q0997",
+  "station": "EGDY",
+  "time": "2026-12-30T18:00Z",
   "vis": 9.7,
   "wg": null,
-  "ws": 10
+  "ws": 6
  },
- "written": "2026-12-30T17:35Z"
+ "EGTE": {
+  "base": 2265,
+  "ceiling": null,
+  "cloud": 44,
+  "dir": 240,
+  "fog": false,
+  "issues": [],
+  "lowest": 2265,
+  "rain": false,
+  "raw": "METAR EGTE 301750Z 24006KT 9999 VCSH SCT030 06/03 Q0998",
+  "station": "EGTE",
+  "time": "2026-12-30T18:00Z",
+  "vis": 9.7,
+  "wg": null,
+  "ws": 7
+ },
+ "written": "2026-12-30T18:05Z"
 }
