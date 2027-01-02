@@ -1,35 +1,37 @@
 {
  "EGDY": {
-  "base": 1336,
-  "ceiling": null,
-  "cloud": 44,
-  "dir": 280,
+  "base": 936,
+  "ceiling": 936,
+  "cloud": 100,
+  "dir": 260,
   "fog": false,
-  "issues": [],
-  "lowest": 1336,
+  "issues": [
+   "lowbase"
+  ],
+  "lowest": 936,
   "rain": false,
-  "raw": "METAR EGDY 020520Z AUTO 28002KT 9999 SCT021/// M02/M03 Q0997",
+  "raw": "METAR EGDY 020550Z AUTO 26003KT 9999 OVC017/// M01/M01 Q0997",
   "station": "EGDY",
-  "time": "2027-01-02T05:20Z",
+  "time": "2027-01-02T06:00Z",
   "vis": 9.7,
   "wg": null,
-  "ws": 2
+  "ws": 3
  },
  "EGTE": {
   "base": null,
   "ceiling": null,
   "cloud": 19,
-  "dir": 0,
+  "dir": null,
   "fog": false,
   "issues": [],
   "lowest": 465,
   "rain": false,
-  "raw": "METAR EGTE 020550Z 00000KT 9999 FEW012 M01/M01 Q0998",
+  "raw": "METAR EGTE 020620Z VRB02KT 9999 FEW012 M01/M01 Q0998",
   "station": "EGTE",
-  "time": "2027-01-02T06:00Z",
+  "time": "2027-01-02T06:20Z",
   "vis": 9.7,
   "wg": null,
-  "ws": 0
+  "ws": 2
  },
- "written": "2027-01-02T05:56Z"
+ "written": "2027-01-02T06:26Z"
 }
